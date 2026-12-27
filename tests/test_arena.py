@@ -640,3 +640,45 @@ def test_win_chances():
         if s.phase != OVER:
             a, b = c(s), c(rotate(s, 1))
             assert all(abs(a[p] - b[(p + 1) % 4]) < 1e-12 for p in range(4))
+
+
+def test_balanced_luck():
+    """Each group of 36 games has every throw once; the first four are balanced together, and reshuffled after 36^4 games"""
+    from itertools import combinations
+    import ctypes as C, numpy as np
+    LIB.a_luck.argtypes = [C.c_uint64, C.c_int64, C.c_int, C.c_int, C.c_int, C.c_void_p]
+
+    def deal(seed, start, n, what, events):
+        out = np.zeros((n, events), np.uint8)
+        LIB.a_luck(seed, start, n, what, events, out.ctypes.data)
+        return out.astype(int)
+
+    def once(x, cards=36): return len(np.unique(x @ cards ** np.arange(x.shape[1]))) == len(x)
+    n = 36**4
+    x = deal(5, 0, n, 0, 4)
+    assert once(x)
+    assert all(once(x[k * 36**3:(k + 1) * 36**3][:, list(c)]) for k in range(36) for c in combinations(range(4), 3))
+    assert all(once(x[k * 36**2:(k + 1) * 36**2][:, list(c)]) for k in range(0, 36**2, 7) for c in combinations(range(4), 2))
+    y = deal(5, n - 72, 144, 0, 20)         # across the end of the round
+    assert (y[:72, :4] == x[-72:]).all() and (y[72:, :4] != x[:72]).any()
+    for what, cards, first in ((0, 36, 0), (1, 6, 8), (2, 14, 0)):
+        z = deal(8, 0, 10 * cards, what, 20)
+        assert all(once(z[g * cards:(g + 1) * cards, k:k + 1]) for g in range(10) for k in range(first, 20))
+    # The first eight extra dice: all eight together once in 36^4 games, any two evenly in 36^2, each evenly in 36
+    e = deal(5, 0, n, 1, 8)
+    assert once(e, 6)
+    for k in range(0, 36**2, 11):
+        g = e[k * 36**2:(k + 1) * 36**2]
+        assert all((np.bincount(6 * g[:, a] + g[:, b], minlength=36) == 36).all() for a, b in combinations(range(8), 2))
+        assert all((np.bincount(g[:36, a], minlength=6) == 6).all() for a in range(8))
+    # and they are not tied to the throws of two dice: every pair of values comes, about equally often
+    for a in range(4):
+        for b in range(8):
+            count = np.bincount(6 * x[:, a] + e[:, b], minlength=216)
+            assert count.min() > 0.9 * n / 216 and count.max() < 1.1 * n / 216
+    # In one game over many shuffles, as random as real dice
+    for game in (0, 77, n + 3):
+        z = np.array([np.concatenate([deal(s, game, 1, 0, 6)[0] // 6, deal(s, game, 1, 1, 10)[0]]) for s in range(20000)])
+        for a, b in ((0, 1), (2, 3), (3, 4), (4, 5), (0, 6), (1, 8), (6, 7), (7, 8), (13, 14)):
+            count = np.bincount(z[:, a] * 6 + z[:, b], minlength=36)
+            assert ((count - 20000 / 36)**2 / (20000 / 36)).sum() < 80      # chi square, 35 degrees of freedom

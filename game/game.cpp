@@ -123,7 +123,7 @@ int mc_candidates(const State* s, int h, int top, uint64_t seed, State* out, int
 void mc_run(const State* starts, int k, int h, uint64_t seed, int64_t from, int n, double* wins, int64_t* turns) {
     for (int c = 0; c < k; c++)
         for (int64_t i = from; i < from + n; i++) {
-            const int winner = simulate(starts[c], Luck{seed + uint64_t(i) * 0xA0761D6478BD642Full}, h, 3000, turns + c);
+            const int winner = simulate(starts[c], Luck{seed, uint64_t(i)}, h, 3000, turns + c);
             for (int p = 0; p < 4; p++) wins[4 * c + p] += worth(winner, p);
         }
 }

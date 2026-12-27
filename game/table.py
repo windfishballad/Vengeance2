@@ -20,7 +20,7 @@ class Step(C.Structure):
 
 def load():
     so = HERE / "libgame.so"
-    src = [HERE / "game.cpp", ROOT / "ai" / "search.cpp", ROOT / "ai" / "games.cpp"] + [ROOT / "sim" / f for f in ("engine.cpp", "arena.cpp", "heuristics.hpp", "win_chance.hpp")]
+    src = [HERE / "game.cpp", ROOT / "ai" / "search.cpp", ROOT / "ai" / "games.cpp"] + [ROOT / "sim" / f for f in ("engine.cpp", "arena.cpp", "heuristics.hpp", "win_chance.hpp", "luck.hpp")]
     if not so.exists() or so.stat().st_mtime < max(f.stat().st_mtime for f in src):
         new = HERE / f"libgame.{os.getpid()}.so"
         subprocess.run([sys.executable, "-m", "ziglang", "c++", "-std=c++17", "-O3", "-march=native", "-fno-sanitize=undefined",

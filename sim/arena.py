@@ -33,7 +33,7 @@ class Player(C.Structure):
 
 def load():
     so = HERE / "libarena.so"
-    src = [HERE / f for f in ("engine.cpp", "arena.cpp", "heuristics.hpp", "win_chance.hpp")]
+    src = [HERE / f for f in ("engine.cpp", "arena.cpp", "heuristics.hpp", "win_chance.hpp", "luck.hpp")]
     if not so.exists() or so.stat().st_mtime < max(f.stat().st_mtime for f in src):
         r = subprocess.run([sys.executable, "-m", "ziglang", "c++", "-std=c++17", "-O3", "-march=native",
                             "-fno-sanitize=undefined", "-shared", "-fPIC", str(HERE / "arena.cpp"), "-o", f"{so}.{os.getpid()}"])

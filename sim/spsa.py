@@ -27,7 +27,7 @@ o = ap.parse_args()
 
 run = HERE.parent / "runs" / (time.strftime("spsa-%Y%m%d-%H%M%S") + (f"-{o.mixed}" if o.mixed else ""))
 run.mkdir(parents=True)
-for f in ("engine.cpp", "arena.cpp", "arena.py", "heuristics.hpp", "win_chance.hpp"):
+for f in ("engine.cpp", "arena.cpp", "arena.py", "heuristics.hpp", "win_chance.hpp", "luck.hpp"):
     shutil.copy(HERE / f, run)
 src = (run / "heuristics.hpp").read_text()
 listed = lambda enum, end: re.search(r"enum " + enum + r" \{(.*?)" + end, src, re.S)[1].replace("\n", "").replace(" ", "").strip(",").split(",")
