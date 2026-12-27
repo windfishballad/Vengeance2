@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vengeance à Chicago</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#f3ead6; --dim:#b3a88f; --line:#4a4030; --back:#17130e; --card:#231d15; --gold:#f7c32e; --red:#cf2f22; }
+  * { box-sizing:border-box } html,body { height:100%; margin:0 }
+  body { display:flex; background:#0d0a07; color:var(--ink); font:15px/1.4 "Segoe UI",system-ui,sans-serif; overflow:hidden }
+  #scene { flex:1; min-width:0; position:relative } #scene canvas { display:block; touch-action:none }
+  #menu { width:370px; flex:none; background:var(--back); border-left:1px solid var(--line); padding:12px 14px; display:flex; flex-direction:column; gap:10px; overflow-y:auto }
+  h1 { margin:0; font:28px/1.1 Impact,Haettenschweiler,"Arial Narrow",sans-serif; color:var(--gold); text-shadow:2px 2px 0 var(--red); letter-spacing:.5px } h1 small { font-size:15px; letter-spacing:2px; margin-left:8px }
+  .player { display:grid; grid-template-columns:14px 1fr auto; gap:3px 10px; align-items:center; padding:6px 10px; border:1px solid transparent; border-left-width:4px; background:var(--card); border-radius:6px; opacity:.72 }
+  .player.on { opacity:1; border-color:var(--c) } .player i { width:14px; height:14px; border-radius:50%; background:var(--c) } .player b { font-weight:600; white-space:nowrap }
+  .pick { display:flex; gap:4px; min-width:0 } .pick select { flex:1; min-width:0; font:inherit; font-size:13px; color:var(--ink); background:#2e261c; border:1px solid var(--line); border-radius:6px; padding:5px 6px; text-overflow:ellipsis; cursor:pointer } .pick option,.pick optgroup { background:var(--card); color:var(--ink) }
+  .pick button { padding:2px 8px; font-size:15px; line-height:1 } .player .pick { grid-column:2/5 }
+  .player .chance { font:22px/1 Impact,"Arial Narrow",sans-serif; color:var(--c); font-variant-numeric:tabular-nums }
+  .player .info { grid-column:1/4; color:var(--dim); font-size:12.5px; font-variant-numeric:tabular-nums } .bar { grid-column:1/4; height:10px; background:#3a3226; border-radius:5px; overflow:hidden } .bar span { display:block; height:100%; background:var(--c); transition:width .3s }
+  #analysis { border:1px solid var(--line); border-radius:8px; padding:10px; display:grid; grid-template-columns:minmax(0,1fr); gap:6px } #analysis b { font-weight:600 } #thinking, #length { font-size:12.5px; color:var(--dim); min-height:18px; font-variant-numeric:tabular-nums }
+  #players { display:flex; flex-direction:column; gap:6px }
+  #say { min-height:24px; font-size:16px } #say.bad { color:#ff9a86 }
+  .row.last button { font-size:12.5px; padding:10px 4px; white-space:nowrap }
+  button { font:inherit; font-weight:600; color:var(--ink); background:#3a3023; border:1px solid #5b4c37; border-radius:6px; padding:10px 12px; cursor:pointer } button:hover:not(:disabled) { background:#4b3e2d }
+  button:disabled { opacity:.35; cursor:default } button.main { background:var(--gold); border-color:var(--gold); color:#1d1505 } button.main:hover:not(:disabled) { background:#ffd65a } button.shoot { background:var(--red); border-color:var(--red) } button.shoot:hover:not(:disabled) { background:#e4483a }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:2px }
+  .row { display:flex; gap:8px } .row > * { flex:1 } .hide { display:none !important }
+  .dice { display:flex; gap:8px; min-height:38px } .die { width:38px; height:38px; border-radius:8px; background:#f6f2e6; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); padding:6px } .die.used { opacity:.3 } .die s { width:7px; height:7px; margin:auto; border-radius:50% } .die s.p { background:#17171a }
+  #verdict { font-weight:600; color:var(--dim) } #verdict.good { color:#7ed36b } #verdict.small { color:var(--gold) } #verdict.big { color:#ff7a6b }
+  #log { flex:1; min-height:130px; overflow-y:auto; margin:0; padding:0; list-style:none; font-size:13px; color:var(--dim); border-top:1px solid var(--line); padding-top:8px } #log li { padding:2px 0 } #log i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px }
+  .options { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; align-items:center; font-size:14px; color:var(--dim) } .options input[type=range] { width:100%; accent-color:var(--gold) } label { cursor:pointer } input[type=checkbox] { accent-color:var(--gold) }
+  dialog { background:var(--back); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:24px; width:min(460px,92vw) } dialog::backdrop { background:rgba(0,0,0,.6) }
+  dialog .seat { display:grid; grid-template-columns:14px 110px minmax(0,1fr); gap:10px; align-items:center; margin:10px 0 } dialog .seat i { width:14px; height:14px; border-radius:50% } dialog .pick select { padding:8px }
+  .field { display:grid; grid-template-columns:104px minmax(0,1fr); gap:12px; align-items:center; margin:14px 0 } .field #limit { flex:2 } .field #unit { flex:4 } .field .row { align-items:center } .field input,.field select { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px; min-width:0 } .field input[type=range] { padding:0; accent-color:var(--gold); flex:3 } #tune-note { color:var(--dim); font-size:13px }
+  #dog { position:absolute; left:50%; bottom:0; width:min(300px,45%); transform:translateX(-50%); pointer-events:none; z-index:2 } #dog canvas { display:block; width:100%; image-rendering:pixelated }
+  #dog span { display:block; text-align:center; font:34px/1 Impact,"Arial Narrow",sans-serif; color:var(--gold); text-shadow:2px 2px 0 var(--red); opacity:0 } #dog span.on { opacity:1 }
+  #end { position:absolute; inset:auto 0 24px; text-align:center; pointer-events:none } #end span { display:inline-block; padding:14px 28px; border-radius:10px; background:rgba(15,11,7,.92); border:2px solid var(--c); font:32px/1.2 Impact,"Arial Narrow",sans-serif; color:var(--c) }
+  @media (max-width:800px) { body { flex-direction:column } #menu { width:auto; height:46%; border-left:0; border-top:1px solid var(--line) } }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
+<main id="scene"><div id="end" class="hide"><span></span></div></main>
+<aside id="menu">
+  <h1>VENGEANCE<small>À CHICAGO</small></h1>
+  <div id="analysis"><b>Analysis AI</b><div id="analyst"></div><div id="thinking"></div><div id="length"></div></div>
+  <div id="players"></div>
+  <div id="say" role="status" aria-live="polite">Loading…</div>
+  <div class="dice" id="dice"></div>
+  <div class="row"><button id="throw" class="main">Throw the dice</button><button id="undo">Undo</button><button id="validate" class="main">Validate</button></div>
+  <div class="row"><button id="back" class="shoot">⟲ Shoot backward</button><button id="fwd" class="shoot">Shoot forward ⟳</button></div>
+  <div id="verdict" class="hide" role="status" aria-live="polite"></div>
+  <div class="row"><button id="best" class="hide" title="What the analysis AI would have played">Show best move</button></div>
+  <div id="advice" role="status" aria-live="polite"></div>
+  <ul id="log"></ul>
+  <div class="options">
+    <label for="speed">Speed</label><input id="speed" type="range" min="0" max="4" step="1" value="2">
+    <label for="tilt">View</label><input id="tilt" type="range" min="0" max="60" value="25" title="From above to sideways">
+    <span></span><label><input type="checkbox" id="sound" checked> Sound</label>
+  </div>
+  <div class="row last"><button id="pause">Pause the AIs</button><button id="new">New game</button><button id="finish" title="Clears the table and stops the analysis" disabled>End game</button></div>
+</aside>
+<dialog id="setup"><form method="dialog">
+  <h1>NEW GAME</h1><div id="seats"></div>
+  <label><input type="checkbox" id="shuffle" checked> Draw the order of play at random</label>
+  <div class="row" style="margin-top:18px"><button value="cancel" id="cancel">Cancel</button><button value="ok" class="main">Start</button></div>
+</form></dialog>
+<dialog id="leave"><form method="dialog">
+  <h1>END THIS GAME?</h1><p>It can't be taken up again.</p>
+  <div class="row" style="margin-top:18px"><button value="cancel">Keep playing</button><button value="ok" class="main">End game</button></div>
+</form></dialog>
+<dialog id="tune"><form method="dialog">
+  <h1 id="tune-title">SETTINGS</h1>
+  <div class="field"><label for="limit" id="limit-label">Thinks for</label><span class="row"><input id="limit" type="number" min="0.1" step="any" required><select id="unit" aria-label="Unit"><option value="time">seconds a move</option><option value="sims">simulations a move</option></select></span></div>
+  <div class="field"><label for="threads">CPU threads</label><span class="row"><input id="threads" type="range" min="1"><output id="threads-out"></output></span></div>
+  <div class="field" id="memory-field"><label for="memory">Memory limit</label><span class="row"><input id="memory" type="number" min="16" step="1" required><span>MB</span></span></div>
+  <p id="tune-note"></p>
+  <div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="main">Apply</button></div>
+</form></dialog>
+<script type="module" src="main.js"></script>
+</html>

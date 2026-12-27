@@ -1,0 +1,13 @@
+# Environment and compiled files, all made again when needed
+.venv/
+__pycache__/
+.pytest_cache/
+*.so
+*.so.*
+*.o
+compare/build/
+
+# Training runs and networks in use. The ones to keep are in nets/ and results/
+/runs
+# The first version of the game: https://github.com/windfishballad/Vengeance
+/old-code/

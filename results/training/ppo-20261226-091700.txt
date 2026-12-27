@@ -1,0 +1,227 @@
+runs/ppo-20261226-091700
+{'minutes': 480.0, 'slots': 4096, 'steps': 32, 'batch': 8192, 'epochs': 2, 'lr': 0.0003, 'lr_end': 1e-05, 'keep_minutes': 60.0, 'lam': 0.95, 'entropy': 0.03, 'clip': 0.2, 'chance': 0.25, 'width': 256, 'layers': 6, 'threads': 4, 'seed': 6, 'eval_minutes': 10.0, 'opponents': 'random,naive2,careful_slopes', 'resume': None}
+5171713 parameters
+   TEST, 25% = equal: random 20.4% ± 0.4 (1668 stopped)   naive2 0.0% ± 0.0   careful_slopes 0.0% ± 0.0
+   0.6 min,     0.1M decisions,     0 games ended,      0 throws each, entropy 1.956, value loss 1.3863, explained 1.00, kl 0.0000, epochs 2, lr 3.0e-04, 9.7 s (1.0 playing)
+   3.2 min,     2.8M decisions,   374 games ended,    550 throws each, entropy 1.427, value loss 1.3578, explained 0.54, kl 0.0101, epochs 2, lr 2.9e-04, 7.7 s (0.9 playing)
+   5.8 min,     5.4M decisions,  1013 games ended,    150 throws each, entropy 0.910, value loss 1.2256, explained 0.66, kl 0.0089, epochs 2, lr 2.9e-04, 8.1 s (0.9 playing)
+   8.5 min,     8.0M decisions,  1053 games ended,    136 throws each, entropy 0.933, value loss 1.2122, explained 0.70, kl 0.0102, epochs 2, lr 2.8e-04, 8.7 s (0.9 playing)
+   TEST, 25% = equal: random 99.8% ± 0.2 (1 stopped)   naive2 39.8% ± 2.1   careful_slopes 25.9% ± 1.9
+  11.5 min,    10.6M decisions,  1072 games ended,    139 throws each, entropy 0.779, value loss 1.2112, explained 0.69, kl 0.0091, epochs 2, lr 2.8e-04, 9.0 s (1.1 playing)
+  14.5 min,    13.2M decisions,  1071 games ended,    127 throws each, entropy 0.731, value loss 1.1883, explained 0.70, kl 0.0095, epochs 2, lr 2.7e-04, 8.9 s (0.9 playing)
+  17.5 min,    15.9M decisions,  1160 games ended,    131 throws each, entropy 0.759, value loss 1.1778, explained 0.70, kl 0.0109, epochs 2, lr 2.7e-04, 9.3 s (1.0 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 42.3% ± 2.1   careful_slopes 28.7% ± 2.0
+  20.7 min,    18.5M decisions,  1112 games ended,    122 throws each, entropy 0.727, value loss 1.1893, explained 0.69, kl 0.0097, epochs 2, lr 2.6e-04, 9.4 s (1.1 playing)
+  23.9 min,    21.1M decisions,   990 games ended,    142 throws each, entropy 0.731, value loss 1.1855, explained 0.73, kl 0.0109, epochs 2, lr 2.5e-04, 9.4 s (0.9 playing)
+  27.0 min,    23.7M decisions,  1044 games ended,    139 throws each, entropy 0.705, value loss 1.1818, explained 0.71, kl 0.0095, epochs 2, lr 2.5e-04, 9.7 s (1.2 playing)
+  30.1 min,    26.3M decisions,   964 games ended,    135 throws each, entropy 0.749, value loss 1.1983, explained 0.70, kl 0.0105, epochs 2, lr 2.4e-04, 9.7 s (1.2 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2   naive2 45.0% ± 2.2   careful_slopes 32.0% ± 2.0
+  33.4 min,    29.0M decisions,  1022 games ended,    139 throws each, entropy 0.735, value loss 1.1986, explained 0.71, kl 0.0122, epochs 2, lr 2.4e-04, 9.4 s (0.9 playing)
+  36.5 min,    31.6M decisions,  1033 games ended,    131 throws each, entropy 0.727, value loss 1.1916, explained 0.69, kl 0.0114, epochs 2, lr 2.3e-04, 9.7 s (1.2 playing)
+  39.6 min,    34.2M decisions,  1107 games ended,    128 throws each, entropy 0.688, value loss 1.1937, explained 0.69, kl 0.0116, epochs 2, lr 2.3e-04, 9.2 s (0.9 playing)
+   TEST, 25% = equal: random 99.8% ± 0.2 (1 stopped)   naive2 45.6% ± 2.2   careful_slopes 31.7% ± 2.0
+  42.9 min,    36.8M decisions,  1138 games ended,    125 throws each, entropy 0.721, value loss 1.1853, explained 0.69, kl 0.0147, epochs 2, lr 2.2e-04, 10.0 s (1.2 playing)
+  46.2 min,    39.5M decisions,  1100 games ended,    127 throws each, entropy 0.783, value loss 1.1886, explained 0.69, kl 0.0161, epochs 2, lr 2.2e-04, 9.6 s (1.0 playing)
+  49.4 min,    42.1M decisions,  1095 games ended,    121 throws each, entropy 0.785, value loss 1.1737, explained 0.70, kl 0.0164, epochs 2, lr 2.1e-04, 9.4 s (0.9 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1 (2 stopped)   naive2 45.6% ± 2.2 (1 stopped)   careful_slopes 34.8% ± 2.1 (1 stopped)
+  53.7 min,    44.7M decisions,  1090 games ended,    121 throws each, entropy 0.767, value loss 1.1922, explained 0.68, kl 0.0157, epochs 2, lr 2.1e-04, 9.4 s (0.9 playing)
+  56.9 min,    47.3M decisions,  1077 games ended,    130 throws each, entropy 0.726, value loss 1.1781, explained 0.70, kl 0.0165, epochs 2, lr 2.0e-04, 9.4 s (1.0 playing)
+  60.0 min,    49.9M decisions,  1066 games ended,    127 throws each, entropy 0.776, value loss 1.1809, explained 0.70, kl 0.0155, epochs 2, lr 2.0e-04, 9.4 s (0.9 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 49.3% ± 2.2   careful_slopes 33.4% ± 2.0
+  63.2 min,    52.6M decisions,  1090 games ended,    129 throws each, entropy 0.769, value loss 1.1880, explained 0.70, kl 0.0161, epochs 2, lr 1.9e-04, 9.3 s (0.9 playing)
+  66.3 min,    55.2M decisions,  1161 games ended,    122 throws each, entropy 0.777, value loss 1.1800, explained 0.70, kl 0.0149, epochs 2, lr 1.9e-04, 9.5 s (0.9 playing)
+  69.6 min,    57.8M decisions,  1108 games ended,    118 throws each, entropy 0.759, value loss 1.1748, explained 0.70, kl 0.0145, epochs 2, lr 1.8e-04, 9.7 s (1.1 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2   naive2 48.3% ± 2.2   careful_slopes 35.6% ± 2.1
+  72.9 min,    60.4M decisions,  1132 games ended,    120 throws each, entropy 0.736, value loss 1.1974, explained 0.68, kl 0.0148, epochs 2, lr 1.8e-04, 9.5 s (0.9 playing)
+  76.1 min,    63.0M decisions,  1156 games ended,    121 throws each, entropy 0.754, value loss 1.1784, explained 0.69, kl 0.0159, epochs 2, lr 1.8e-04, 9.6 s (1.0 playing)
+  79.3 min,    65.7M decisions,  1130 games ended,    124 throws each, entropy 0.684, value loss 1.1860, explained 0.69, kl 0.0224, epochs 2, lr 1.7e-04, 9.5 s (1.0 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2   naive2 48.6% ± 2.2   careful_slopes 36.0% ± 2.1
+  82.8 min,    68.3M decisions,  1045 games ended,    126 throws each, entropy 0.689, value loss 1.2027, explained 0.68, kl 0.0235, epochs 2, lr 1.7e-04, 10.0 s (1.3 playing)
+  86.0 min,    70.9M decisions,  1133 games ended,    119 throws each, entropy 0.697, value loss 1.1835, explained 0.68, kl 0.0305, epochs 2, lr 1.6e-04, 9.9 s (1.3 playing)
+  89.4 min,    73.5M decisions,  1169 games ended,    113 throws each, entropy 0.660, value loss 1.1783, explained 0.68, kl 0.0299, epochs 2, lr 1.6e-04, 9.9 s (1.3 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 47.2% ± 2.2 (1 stopped)   careful_slopes 37.8% ± 2.1
+  93.2 min,    76.2M decisions,  1142 games ended,    119 throws each, entropy 0.672, value loss 1.1856, explained 0.69, kl 0.0321, epochs 2, lr 1.6e-04, 9.8 s (1.2 playing)
+  96.4 min,    78.8M decisions,  1196 games ended,    118 throws each, entropy 0.640, value loss 1.1826, explained 0.69, kl 0.0314, epochs 2, lr 1.5e-04, 9.9 s (1.2 playing)
+  99.6 min,    81.4M decisions,  1124 games ended,    114 throws each, entropy 0.635, value loss 1.1807, explained 0.69, kl 0.0317, epochs 2, lr 1.5e-04, 9.9 s (1.2 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2   naive2 49.9% ± 2.2   careful_slopes 35.4% ± 2.1
+ 102.9 min,    84.0M decisions,  1128 games ended,    122 throws each, entropy 0.646, value loss 1.1756, explained 0.70, kl 0.0301, epochs 1, lr 1.4e-04, 6.4 s (1.1 playing)
+ 106.6 min,    86.6M decisions,  1087 games ended,    128 throws each, entropy 0.622, value loss 1.1791, explained 0.70, kl 0.0334, epochs 2, lr 1.4e-04, 12.2 s (1.4 playing)
+ 110.4 min,    89.3M decisions,  1138 games ended,    121 throws each, entropy 0.610, value loss 1.1791, explained 0.70, kl 0.0312, epochs 2, lr 1.4e-04, 11.2 s (1.1 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1 (2 stopped)   naive2 49.4% ± 2.2   careful_slopes 37.8% ± 2.1
+ 114.5 min,    91.9M decisions,  1132 games ended,    125 throws each, entropy 0.601, value loss 1.1833, explained 0.70, kl 0.0318, epochs 2, lr 1.3e-04, 11.3 s (1.1 playing)
+ 118.1 min,    94.5M decisions,  1115 games ended,    119 throws each, entropy 0.635, value loss 1.1846, explained 0.68, kl 0.0324, epochs 2, lr 1.3e-04, 11.0 s (1.1 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2   naive2 51.5% ± 2.2   careful_slopes 37.5% ± 2.1
+ 121.8 min,    97.1M decisions,  1143 games ended,    117 throws each, entropy 0.620, value loss 1.1877, explained 0.68, kl 0.0327, epochs 2, lr 1.3e-04, 11.2 s (1.1 playing)
+ 125.6 min,    99.7M decisions,  1092 games ended,    123 throws each, entropy 0.650, value loss 1.1927, explained 0.69, kl 0.0328, epochs 2, lr 1.2e-04, 11.2 s (1.1 playing)
+ 129.1 min,   102.4M decisions,  1116 games ended,    119 throws each, entropy 0.633, value loss 1.1865, explained 0.69, kl 0.0306, epochs 2, lr 1.2e-04, 11.2 s (1.1 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1   naive2 50.3% ± 2.2   careful_slopes 39.1% ± 2.1
+ 132.6 min,   105.0M decisions,  1124 games ended,    117 throws each, entropy 0.647, value loss 1.1737, explained 0.69, kl 0.0333, epochs 2, lr 1.2e-04, 11.3 s (1.1 playing)
+ 135.6 min,   107.6M decisions,  1143 games ended,    126 throws each, entropy 0.614, value loss 1.1774, explained 0.70, kl 0.0325, epochs 2, lr 1.1e-04, 11.7 s (1.3 playing)
+ 139.4 min,   110.2M decisions,  1091 games ended,    126 throws each, entropy 0.586, value loss 1.1947, explained 0.69, kl 0.0324, epochs 2, lr 1.1e-04, 11.3 s (1.1 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2   naive2 51.1% ± 2.2   careful_slopes 39.9% ± 2.1
+ 143.3 min,   112.9M decisions,  1171 games ended,    120 throws each, entropy 0.593, value loss 1.1770, explained 0.70, kl 0.0306, epochs 2, lr 1.1e-04, 11.2 s (1.1 playing)
+ 146.9 min,   115.5M decisions,  1170 games ended,    118 throws each, entropy 0.598, value loss 1.1857, explained 0.67, kl 0.0310, epochs 2, lr 1.1e-04, 10.1 s (0.9 playing)
+ 150.4 min,   118.1M decisions,  1142 games ended,    128 throws each, entropy 0.617, value loss 1.1834, explained 0.70, kl 0.0304, epochs 1, lr 1.0e-04, 6.4 s (1.4 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 49.6% ± 2.2 (1 stopped)   careful_slopes 40.2% ± 2.1
+ 154.7 min,   120.7M decisions,  1089 games ended,    127 throws each, entropy 0.610, value loss 1.1896, explained 0.70, kl 0.0311, epochs 2, lr 1.0e-04, 11.5 s (1.3 playing)
+ 158.4 min,   123.3M decisions,  1114 games ended,    128 throws each, entropy 0.589, value loss 1.1792, explained 0.70, kl 0.0313, epochs 2, lr 9.8e-05, 11.5 s (1.3 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2 (1 stopped)   naive2 52.1% ± 2.2   careful_slopes 37.6% ± 2.1 (1 stopped)
+ 163.1 min,   126.0M decisions,  1192 games ended,    123 throws each, entropy 0.596, value loss 1.1773, explained 0.69, kl 0.0295, epochs 2, lr 9.5e-05, 11.1 s (1.1 playing)
+ 166.8 min,   128.6M decisions,  1135 games ended,    117 throws each, entropy 0.573, value loss 1.1857, explained 0.68, kl 0.0299, epochs 2, lr 9.2e-05, 11.2 s (1.1 playing)
+ 170.6 min,   131.2M decisions,  1137 games ended,    122 throws each, entropy 0.587, value loss 1.1708, explained 0.70, kl 0.0318, epochs 2, lr 9.0e-05, 11.8 s (1.4 playing)
+   TEST, 25% = equal: random 99.8% ± 0.2 (1 stopped)   naive2 50.0% ± 2.2 (1 stopped)   careful_slopes 41.0% ± 2.1
+ 175.2 min,   133.8M decisions,  1105 games ended,    121 throws each, entropy 0.572, value loss 1.1891, explained 0.70, kl 0.0288, epochs 2, lr 8.7e-05, 11.8 s (1.4 playing)
+ 179.3 min,   136.4M decisions,  1171 games ended,    126 throws each, entropy 0.599, value loss 1.1859, explained 0.70, kl 0.0311, epochs 2, lr 8.4e-05, 12.2 s (1.4 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1 (1 stopped)   naive2 52.3% ± 2.2 (1 stopped)   careful_slopes 38.7% ± 2.1
+ 184.0 min,   139.1M decisions,  1129 games ended,    130 throws each, entropy 0.596, value loss 1.1875, explained 0.69, kl 0.0298, epochs 2, lr 8.2e-05, 12.0 s (1.1 playing)
+ 188.0 min,   141.7M decisions,  1076 games ended,    126 throws each, entropy 0.592, value loss 1.1823, explained 0.71, kl 0.0306, epochs 2, lr 7.9e-05, 11.9 s (1.1 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1 (1 stopped)   naive2 52.7% ± 2.2   careful_slopes 38.9% ± 2.1
+ 192.4 min,   144.3M decisions,  1114 games ended,    123 throws each, entropy 0.592, value loss 1.1889, explained 0.70, kl 0.0274, epochs 2, lr 7.7e-05, 11.9 s (1.1 playing)
+ 196.5 min,   146.9M decisions,  1054 games ended,    127 throws each, entropy 0.598, value loss 1.1963, explained 0.70, kl 0.0311, epochs 2, lr 7.5e-05, 11.9 s (1.2 playing)
+ 200.5 min,   149.6M decisions,  1096 games ended,    127 throws each, entropy 0.608, value loss 1.1897, explained 0.69, kl 0.0318, epochs 2, lr 7.3e-05, 12.1 s (1.2 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 50.4% ± 2.2   careful_slopes 41.1% ± 2.1
+ 204.7 min,   152.2M decisions,  1179 games ended,    121 throws each, entropy 0.588, value loss 1.1825, explained 0.68, kl 0.0280, epochs 2, lr 7.0e-05, 12.5 s (1.4 playing)
+ 208.8 min,   154.8M decisions,  1170 games ended,    119 throws each, entropy 0.579, value loss 1.1823, explained 0.69, kl 0.0292, epochs 2, lr 6.8e-05, 12.4 s (1.5 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 49.2% ± 2.2   careful_slopes 40.2% ± 2.1
+ 213.0 min,   157.4M decisions,  1161 games ended,    118 throws each, entropy 0.582, value loss 1.1765, explained 0.69, kl 0.0278, epochs 2, lr 6.6e-05, 12.4 s (1.4 playing)
+ 217.1 min,   160.0M decisions,  1164 games ended,    125 throws each, entropy 0.610, value loss 1.1818, explained 0.70, kl 0.0293, epochs 2, lr 6.5e-05, 12.2 s (1.4 playing)
+ 221.2 min,   162.7M decisions,  1144 games ended,    124 throws each, entropy 0.619, value loss 1.1766, explained 0.70, kl 0.0305, epochs 2, lr 6.3e-05, 12.5 s (1.6 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 51.3% ± 2.2   careful_slopes 40.3% ± 2.1
+ 225.1 min,   165.3M decisions,  1101 games ended,    128 throws each, entropy 0.569, value loss 1.1966, explained 0.69, kl 0.0349, epochs 2, lr 6.1e-05, 12.3 s (1.4 playing)
+ 227.9 min,   167.9M decisions,  1109 games ended,    124 throws each, entropy 0.535, value loss 1.1902, explained 0.69, kl 0.0307, epochs 1, lr 6.0e-05, 6.8 s (1.4 playing)
+ 230.3 min,   170.5M decisions,  1160 games ended,    121 throws each, entropy 0.480, value loss 1.1806, explained 0.69, kl 0.0377, epochs 1, lr 5.9e-05, 6.8 s (1.4 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 51.9% ± 2.2   careful_slopes 41.4% ± 2.1
+ 233.1 min,   173.1M decisions,  1091 games ended,    130 throws each, entropy 0.479, value loss 1.1827, explained 0.71, kl 0.0346, epochs 1, lr 5.8e-05, 6.8 s (1.4 playing)
+ 235.3 min,   175.8M decisions,  1067 games ended,    126 throws each, entropy 0.456, value loss 1.1883, explained 0.71, kl 0.0391, epochs 1, lr 5.7e-05, 6.6 s (1.1 playing)
+ 237.6 min,   178.4M decisions,  1052 games ended,    128 throws each, entropy 0.396, value loss 1.1920, explained 0.70, kl 0.0557, epochs 1, lr 5.6e-05, 6.9 s (1.5 playing)
+ 240.0 min,   181.0M decisions,  1108 games ended,    126 throws each, entropy 0.439, value loss 1.1849, explained 0.70, kl 0.0418, epochs 1, lr 5.5e-05, 8.6 s (1.5 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1 (1 stopped)   naive2 53.2% ± 2.2   careful_slopes 41.8% ± 2.1
+ 242.5 min,   183.6M decisions,  1082 games ended,    122 throws each, entropy 0.429, value loss 1.1800, explained 0.70, kl 0.0383, epochs 1, lr 5.4e-05, 6.5 s (1.1 playing)
+ 244.6 min,   186.3M decisions,  1041 games ended,    125 throws each, entropy 0.435, value loss 1.1893, explained 0.70, kl 0.0479, epochs 1, lr 5.3e-05, 6.5 s (1.1 playing)
+ 246.9 min,   188.9M decisions,  1108 games ended,    129 throws each, entropy 0.394, value loss 1.1969, explained 0.68, kl 0.0512, epochs 1, lr 5.2e-05, 6.6 s (1.1 playing)
+ 249.1 min,   191.5M decisions,  1058 games ended,    124 throws each, entropy 0.417, value loss 1.1906, explained 0.69, kl 0.0467, epochs 1, lr 5.1e-05, 6.5 s (1.1 playing)
+ 251.3 min,   194.1M decisions,  1114 games ended,    120 throws each, entropy 0.392, value loss 1.1943, explained 0.69, kl 0.0387, epochs 1, lr 5.1e-05, 6.5 s (1.1 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 51.6% ± 2.2 (1 stopped)   careful_slopes 42.2% ± 2.1
+ 253.9 min,   196.7M decisions,  1072 games ended,    128 throws each, entropy 0.392, value loss 1.1978, explained 0.70, kl 0.0523, epochs 1, lr 5.0e-05, 6.5 s (1.1 playing)
+ 256.0 min,   199.4M decisions,  1101 games ended,    127 throws each, entropy 0.400, value loss 1.1939, explained 0.69, kl 0.0457, epochs 1, lr 4.9e-05, 6.6 s (1.1 playing)
+ 258.4 min,   202.0M decisions,  1079 games ended,    125 throws each, entropy 0.391, value loss 1.1999, explained 0.69, kl 0.0469, epochs 1, lr 4.8e-05, 6.5 s (1.1 playing)
+ 260.6 min,   204.6M decisions,  1080 games ended,    127 throws each, entropy 0.400, value loss 1.2023, explained 0.69, kl 0.0596, epochs 1, lr 4.7e-05, 6.5 s (1.1 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 52.9% ± 2.2   careful_slopes 41.7% ± 2.1
+ 262.9 min,   207.2M decisions,  1023 games ended,    131 throws each, entropy 0.365, value loss 1.2088, explained 0.69, kl 0.0580, epochs 1, lr 4.7e-05, 6.6 s (1.1 playing)
+ 265.0 min,   209.8M decisions,  1128 games ended,    126 throws each, entropy 0.374, value loss 1.1862, explained 0.70, kl 0.0446, epochs 1, lr 4.6e-05, 6.5 s (1.1 playing)
+ 267.2 min,   212.5M decisions,  1053 games ended,    122 throws each, entropy 0.377, value loss 1.1953, explained 0.69, kl 0.0418, epochs 1, lr 4.5e-05, 6.6 s (1.1 playing)
+ 269.4 min,   215.1M decisions,  1163 games ended,    122 throws each, entropy 0.377, value loss 1.1874, explained 0.69, kl 0.0428, epochs 1, lr 4.5e-05, 6.3 s (1.3 playing)
+ 271.7 min,   217.7M decisions,  1111 games ended,    120 throws each, entropy 0.400, value loss 1.1861, explained 0.70, kl 0.0472, epochs 1, lr 4.4e-05, 7.0 s (1.5 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1   naive2 50.5% ± 2.2 (1 stopped)   careful_slopes 39.7% ± 2.1
+ 275.1 min,   220.3M decisions,  1107 games ended,    130 throws each, entropy 0.407, value loss 1.1856, explained 0.71, kl 0.0589, epochs 1, lr 4.3e-05, 7.7 s (1.5 playing)
+ 277.6 min,   223.0M decisions,  1090 games ended,    123 throws each, entropy 0.397, value loss 1.1907, explained 0.69, kl 0.0514, epochs 1, lr 4.2e-05, 7.1 s (1.3 playing)
+ 279.9 min,   225.6M decisions,  1029 games ended,    129 throws each, entropy 0.406, value loss 1.1980, explained 0.69, kl 0.0490, epochs 1, lr 4.1e-05, 6.3 s (1.1 playing)
+ 282.0 min,   228.2M decisions,  1077 games ended,    129 throws each, entropy 0.383, value loss 1.1939, explained 0.69, kl 0.0361, epochs 1, lr 4.1e-05, 6.6 s (1.1 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1   naive2 54.5% ± 2.2   careful_slopes 39.6% ± 2.1
+ 284.4 min,   230.8M decisions,   982 games ended,    127 throws each, entropy 0.400, value loss 1.1980, explained 0.70, kl 0.0429, epochs 1, lr 4.0e-05, 6.6 s (1.1 playing)
+ 286.5 min,   233.4M decisions,  1005 games ended,    127 throws each, entropy 0.396, value loss 1.1954, explained 0.71, kl 0.0489, epochs 1, lr 3.9e-05, 6.5 s (1.1 playing)
+ 288.8 min,   236.1M decisions,  1049 games ended,    127 throws each, entropy 0.410, value loss 1.1880, explained 0.71, kl 0.0504, epochs 1, lr 3.9e-05, 6.9 s (1.2 playing)
+ 291.2 min,   238.7M decisions,  1079 games ended,    127 throws each, entropy 0.382, value loss 1.1924, explained 0.70, kl 0.0477, epochs 1, lr 3.8e-05, 7.1 s (1.2 playing)
+   TEST, 25% = equal: random 99.8% ± 0.2   naive2 52.7% ± 2.2   careful_slopes 40.9% ± 2.1
+ 293.9 min,   241.3M decisions,  1135 games ended,    129 throws each, entropy 0.388, value loss 1.1846, explained 0.70, kl 0.0664, epochs 1, lr 3.7e-05, 6.6 s (1.2 playing)
+ 296.1 min,   243.9M decisions,  1042 games ended,    128 throws each, entropy 0.374, value loss 1.1975, explained 0.70, kl 0.0627, epochs 1, lr 3.7e-05, 6.7 s (1.1 playing)
+ 298.2 min,   246.5M decisions,   998 games ended,    127 throws each, entropy 0.380, value loss 1.1891, explained 0.70, kl 0.0444, epochs 1, lr 3.6e-05, 6.0 s (1.0 playing)
+ 300.4 min,   249.2M decisions,  1020 games ended,    134 throws each, entropy 0.373, value loss 1.1910, explained 0.71, kl 0.0429, epochs 1, lr 3.6e-05, 6.6 s (1.1 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 52.7% ± 2.2   careful_slopes 40.3% ± 2.1
+ 302.9 min,   251.8M decisions,  1029 games ended,    129 throws each, entropy 0.366, value loss 1.2006, explained 0.70, kl 0.0475, epochs 1, lr 3.5e-05, 6.8 s (1.4 playing)
+ 305.5 min,   254.4M decisions,  1095 games ended,    125 throws each, entropy 0.371, value loss 1.1818, explained 0.70, kl 0.0423, epochs 1, lr 3.4e-05, 7.6 s (1.3 playing)
+ 308.6 min,   257.0M decisions,  1126 games ended,    130 throws each, entropy 0.360, value loss 1.1918, explained 0.69, kl 0.0353, epochs 1, lr 3.4e-05, 9.2 s (1.7 playing)
+ 311.7 min,   259.7M decisions,  1129 games ended,    125 throws each, entropy 0.354, value loss 1.1958, explained 0.69, kl 0.0444, epochs 1, lr 3.3e-05, 9.3 s (1.6 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 52.4% ± 2.2   careful_slopes 40.1% ± 2.1
+ 315.0 min,   262.3M decisions,  1110 games ended,    123 throws each, entropy 0.370, value loss 1.1879, explained 0.69, kl 0.0387, epochs 1, lr 3.2e-05, 9.2 s (1.5 playing)
+ 318.1 min,   264.9M decisions,  1084 games ended,    124 throws each, entropy 0.387, value loss 1.1934, explained 0.69, kl 0.0329, epochs 1, lr 3.2e-05, 9.4 s (1.6 playing)
+ 321.1 min,   267.5M decisions,  1076 games ended,    127 throws each, entropy 0.356, value loss 1.1888, explained 0.70, kl 0.0553, epochs 1, lr 3.1e-05, 9.2 s (1.6 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 51.9% ± 2.2   careful_slopes 40.8% ± 2.1
+ 324.3 min,   270.1M decisions,  1097 games ended,    127 throws each, entropy 0.356, value loss 1.1957, explained 0.69, kl 0.0371, epochs 1, lr 3.0e-05, 9.4 s (1.6 playing)
+ 327.0 min,   272.8M decisions,  1134 games ended,    126 throws each, entropy 0.378, value loss 1.1914, explained 0.69, kl 0.0526, epochs 1, lr 3.0e-05, 8.0 s (1.5 playing)
+ 329.5 min,   275.4M decisions,  1086 games ended,    126 throws each, entropy 0.384, value loss 1.1982, explained 0.69, kl 0.0523, epochs 1, lr 2.9e-05, 7.1 s (1.2 playing)
+ 332.3 min,   278.0M decisions,  1090 games ended,    126 throws each, entropy 0.386, value loss 1.1857, explained 0.70, kl 0.0488, epochs 1, lr 2.9e-05, 7.6 s (1.3 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 51.8% ± 2.2   careful_slopes 41.0% ± 2.1
+ 334.9 min,   280.6M decisions,  1101 games ended,    121 throws each, entropy 0.379, value loss 1.1900, explained 0.69, kl 0.0368, epochs 1, lr 2.8e-05, 7.0 s (1.2 playing)
+ 337.1 min,   283.2M decisions,  1068 games ended,    124 throws each, entropy 0.378, value loss 1.1887, explained 0.70, kl 0.0388, epochs 1, lr 2.8e-05, 8.6 s (1.4 playing)
+ 339.4 min,   285.9M decisions,  1136 games ended,    120 throws each, entropy 0.383, value loss 1.1768, explained 0.70, kl 0.0552, epochs 1, lr 2.7e-05, 6.5 s (1.1 playing)
+ 341.6 min,   288.5M decisions,  1108 games ended,    119 throws each, entropy 0.388, value loss 1.1856, explained 0.68, kl 0.0570, epochs 1, lr 2.7e-05, 6.7 s (1.1 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2 (1 stopped)   naive2 53.6% ± 2.2   careful_slopes 40.8% ± 2.1
+ 343.8 min,   291.1M decisions,  1090 games ended,    127 throws each, entropy 0.374, value loss 1.1895, explained 0.70, kl 0.0367, epochs 1, lr 2.6e-05, 6.0 s (1.1 playing)
+ 345.8 min,   293.7M decisions,  1036 games ended,    129 throws each, entropy 0.374, value loss 1.1929, explained 0.71, kl 0.0498, epochs 1, lr 2.6e-05, 5.5 s (1.0 playing)
+ 347.9 min,   296.4M decisions,  1055 games ended,    129 throws each, entropy 0.374, value loss 1.1962, explained 0.69, kl 0.0427, epochs 1, lr 2.6e-05, 6.2 s (1.1 playing)
+ 349.9 min,   299.0M decisions,  1164 games ended,    122 throws each, entropy 0.367, value loss 1.1870, explained 0.69, kl 0.0607, epochs 1, lr 2.5e-05, 6.0 s (1.0 playing)
+ 351.9 min,   301.6M decisions,  1139 games ended,    119 throws each, entropy 0.389, value loss 1.1851, explained 0.69, kl 0.0431, epochs 1, lr 2.5e-05, 5.9 s (1.0 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1   naive2 52.8% ± 2.2   careful_slopes 42.2% ± 2.1
+ 354.1 min,   304.2M decisions,  1077 games ended,    124 throws each, entropy 0.374, value loss 1.1969, explained 0.70, kl 0.0400, epochs 1, lr 2.4e-05, 6.3 s (1.3 playing)
+ 356.1 min,   306.8M decisions,  1111 games ended,    132 throws each, entropy 0.394, value loss 1.1856, explained 0.71, kl 0.0404, epochs 1, lr 2.4e-05, 5.8 s (1.0 playing)
+ 358.2 min,   309.5M decisions,  1140 games ended,    122 throws each, entropy 0.389, value loss 1.1914, explained 0.69, kl 0.0451, epochs 1, lr 2.4e-05, 6.3 s (1.4 playing)
+ 360.2 min,   312.1M decisions,  1116 games ended,    123 throws each, entropy 0.391, value loss 1.1917, explained 0.69, kl 0.0328, epochs 1, lr 2.3e-05, 5.9 s (1.0 playing)
+ 362.2 min,   314.7M decisions,  1063 games ended,    128 throws each, entropy 0.381, value loss 1.1829, explained 0.70, kl 0.0380, epochs 1, lr 2.3e-05, 5.9 s (1.1 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 54.2% ± 2.2   careful_slopes 41.1% ± 2.1 (1 stopped)
+ 364.7 min,   317.3M decisions,  1091 games ended,    123 throws each, entropy 0.406, value loss 1.1841, explained 0.70, kl 0.0526, epochs 1, lr 2.3e-05, 6.0 s (1.1 playing)
+ 366.6 min,   319.9M decisions,  1022 games ended,    125 throws each, entropy 0.389, value loss 1.1921, explained 0.70, kl 0.0558, epochs 1, lr 2.2e-05, 6.0 s (1.2 playing)
+ 368.6 min,   322.6M decisions,  1128 games ended,    131 throws each, entropy 0.377, value loss 1.1903, explained 0.70, kl 0.0582, epochs 1, lr 2.2e-05, 5.9 s (1.1 playing)
+ 370.6 min,   325.2M decisions,  1133 games ended,    123 throws each, entropy 0.391, value loss 1.1862, explained 0.69, kl 0.0397, epochs 1, lr 2.2e-05, 5.8 s (1.0 playing)
+ 372.5 min,   327.8M decisions,  1140 games ended,    121 throws each, entropy 0.385, value loss 1.1877, explained 0.69, kl 0.0434, epochs 1, lr 2.1e-05, 6.1 s (1.1 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2   naive2 53.9% ± 2.2   careful_slopes 43.3% ± 2.1
+ 374.7 min,   330.4M decisions,  1111 games ended,    127 throws each, entropy 0.380, value loss 1.1877, explained 0.70, kl 0.0446, epochs 1, lr 2.1e-05, 6.0 s (1.0 playing)
+ 376.7 min,   333.1M decisions,  1081 games ended,    123 throws each, entropy 0.376, value loss 1.1953, explained 0.69, kl 0.0323, epochs 1, lr 2.1e-05, 6.0 s (1.0 playing)
+ 378.7 min,   335.7M decisions,  1178 games ended,    118 throws each, entropy 0.370, value loss 1.1820, explained 0.69, kl 0.0410, epochs 1, lr 2.1e-05, 5.8 s (1.0 playing)
+ 380.7 min,   338.3M decisions,  1122 games ended,    120 throws each, entropy 0.366, value loss 1.1920, explained 0.69, kl 0.0308, epochs 1, lr 2.0e-05, 5.9 s (1.1 playing)
+ 382.8 min,   340.9M decisions,  1147 games ended,    120 throws each, entropy 0.376, value loss 1.1924, explained 0.69, kl 0.0382, epochs 1, lr 2.0e-05, 6.1 s (1.1 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1 (1 stopped)   naive2 50.9% ± 2.2   careful_slopes 39.4% ± 2.1
+ 384.9 min,   343.5M decisions,  1143 games ended,    121 throws each, entropy 0.373, value loss 1.1851, explained 0.69, kl 0.0386, epochs 1, lr 2.0e-05, 5.9 s (1.0 playing)
+ 386.9 min,   346.2M decisions,  1116 games ended,    118 throws each, entropy 0.369, value loss 1.1859, explained 0.69, kl 0.0348, epochs 1, lr 1.9e-05, 6.0 s (1.0 playing)
+ 388.9 min,   348.8M decisions,  1151 games ended,    121 throws each, entropy 0.377, value loss 1.1857, explained 0.69, kl 0.0376, epochs 1, lr 1.9e-05, 6.0 s (1.1 playing)
+ 391.0 min,   351.4M decisions,  1099 games ended,    123 throws each, entropy 0.398, value loss 1.1867, explained 0.70, kl 0.0361, epochs 1, lr 1.9e-05, 5.9 s (1.0 playing)
+ 393.0 min,   354.0M decisions,  1127 games ended,    126 throws each, entropy 0.374, value loss 1.1915, explained 0.70, kl 0.0380, epochs 1, lr 1.9e-05, 6.1 s (1.0 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 53.1% ± 2.2   careful_slopes 43.3% ± 2.1
+ 395.4 min,   356.6M decisions,  1070 games ended,    125 throws each, entropy 0.380, value loss 1.1864, explained 0.70, kl 0.0374, epochs 1, lr 1.8e-05, 7.6 s (1.3 playing)
+ 397.5 min,   359.3M decisions,  1091 games ended,    122 throws each, entropy 0.377, value loss 1.1788, explained 0.70, kl 0.0399, epochs 1, lr 1.8e-05, 6.2 s (1.0 playing)
+ 399.5 min,   361.9M decisions,  1082 games ended,    124 throws each, entropy 0.396, value loss 1.1806, explained 0.70, kl 0.0360, epochs 1, lr 1.8e-05, 6.1 s (1.0 playing)
+ 401.6 min,   364.5M decisions,  1030 games ended,    123 throws each, entropy 0.399, value loss 1.1787, explained 0.71, kl 0.0370, epochs 1, lr 1.7e-05, 5.9 s (1.0 playing)
+   TEST, 25% = equal: random 99.9% ± 0.2 (1 stopped)   naive2 52.8% ± 2.2   careful_slopes 42.0% ± 2.1
+ 403.7 min,   367.1M decisions,  1083 games ended,    124 throws each, entropy 0.393, value loss 1.1898, explained 0.70, kl 0.0571, epochs 1, lr 1.7e-05, 6.0 s (1.0 playing)
+ 405.7 min,   369.8M decisions,  1078 games ended,    126 throws each, entropy 0.382, value loss 1.1988, explained 0.70, kl 0.0426, epochs 1, lr 1.7e-05, 5.9 s (1.0 playing)
+ 407.8 min,   372.4M decisions,  1094 games ended,    127 throws each, entropy 0.375, value loss 1.1868, explained 0.70, kl 0.0455, epochs 1, lr 1.7e-05, 7.1 s (1.3 playing)
+ 409.8 min,   375.0M decisions,  1061 games ended,    130 throws each, entropy 0.383, value loss 1.1983, explained 0.69, kl 0.0520, epochs 1, lr 1.6e-05, 5.9 s (1.0 playing)
+ 411.9 min,   377.6M decisions,  1066 games ended,    125 throws each, entropy 0.382, value loss 1.1839, explained 0.71, kl 0.0378, epochs 1, lr 1.6e-05, 6.0 s (1.0 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1   naive2 53.1% ± 2.2   careful_slopes 40.0% ± 2.1
+ 414.3 min,   380.2M decisions,  1069 games ended,    124 throws each, entropy 0.369, value loss 1.1937, explained 0.69, kl 0.0365, epochs 2, lr 1.6e-05, 10.8 s (1.0 playing)
+ 416.4 min,   382.9M decisions,  1072 games ended,    128 throws each, entropy 0.387, value loss 1.1931, explained 0.69, kl 0.0445, epochs 1, lr 1.6e-05, 5.9 s (1.0 playing)
+ 418.6 min,   385.5M decisions,  1109 games ended,    123 throws each, entropy 0.377, value loss 1.1880, explained 0.70, kl 0.0338, epochs 1, lr 1.5e-05, 6.0 s (1.1 playing)
+ 420.9 min,   388.1M decisions,  1162 games ended,    119 throws each, entropy 0.380, value loss 1.1874, explained 0.69, kl 0.0478, epochs 1, lr 1.5e-05, 5.9 s (1.0 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1   naive2 53.5% ± 2.2   careful_slopes 40.8% ± 2.1
+ 423.6 min,   390.7M decisions,  1165 games ended,    121 throws each, entropy 0.390, value loss 1.1852, explained 0.69, kl 0.0336, epochs 1, lr 1.5e-05, 7.6 s (1.4 playing)
+ 426.0 min,   393.3M decisions,  1160 games ended,    119 throws each, entropy 0.375, value loss 1.1794, explained 0.69, kl 0.0381, epochs 1, lr 1.5e-05, 5.9 s (1.0 playing)
+ 428.1 min,   396.0M decisions,  1081 games ended,    120 throws each, entropy 0.385, value loss 1.1895, explained 0.69, kl 0.0564, epochs 1, lr 1.4e-05, 6.6 s (1.3 playing)
+ 430.4 min,   398.6M decisions,  1060 games ended,    124 throws each, entropy 0.381, value loss 1.1969, explained 0.69, kl 0.0332, epochs 1, lr 1.4e-05, 6.0 s (1.0 playing)
+ 432.6 min,   401.2M decisions,  1160 games ended,    123 throws each, entropy 0.387, value loss 1.1865, explained 0.69, kl 0.0392, epochs 1, lr 1.4e-05, 6.0 s (1.0 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 55.0% ± 2.2   careful_slopes 41.1% ± 2.1
+ 434.8 min,   403.8M decisions,  1104 games ended,    120 throws each, entropy 0.391, value loss 1.1868, explained 0.70, kl 0.0357, epochs 1, lr 1.4e-05, 6.0 s (1.0 playing)
+ 436.9 min,   406.5M decisions,  1107 games ended,    121 throws each, entropy 0.384, value loss 1.1770, explained 0.69, kl 0.0330, epochs 1, lr 1.4e-05, 6.1 s (1.0 playing)
+ 439.1 min,   409.1M decisions,  1150 games ended,    125 throws each, entropy 0.403, value loss 1.1858, explained 0.70, kl 0.0337, epochs 1, lr 1.3e-05, 6.0 s (1.0 playing)
+ 441.6 min,   411.7M decisions,  1024 games ended,    126 throws each, entropy 0.404, value loss 1.1977, explained 0.69, kl 0.0307, epochs 1, lr 1.3e-05, 5.9 s (1.0 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 54.5% ± 2.2   careful_slopes 41.5% ± 2.1
+ 443.8 min,   414.3M decisions,  1101 games ended,    124 throws each, entropy 0.403, value loss 1.1884, explained 0.69, kl 0.0351, epochs 1, lr 1.3e-05, 6.0 s (1.0 playing)
+ 445.8 min,   416.9M decisions,  1125 games ended,    122 throws each, entropy 0.406, value loss 1.1897, explained 0.69, kl 0.0309, epochs 1, lr 1.3e-05, 6.0 s (1.0 playing)
+ 448.0 min,   419.6M decisions,  1151 games ended,    122 throws each, entropy 0.388, value loss 1.1879, explained 0.69, kl 0.0308, epochs 1, lr 1.3e-05, 6.0 s (1.0 playing)
+ 450.4 min,   422.2M decisions,  1125 games ended,    126 throws each, entropy 0.393, value loss 1.1836, explained 0.70, kl 0.0451, epochs 1, lr 1.2e-05, 5.9 s (1.0 playing)
+ 452.6 min,   424.8M decisions,  1028 games ended,    126 throws each, entropy 0.380, value loss 1.1884, explained 0.70, kl 0.0306, epochs 1, lr 1.2e-05, 5.8 s (1.0 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1 (1 stopped)   naive2 52.6% ± 2.2   careful_slopes 43.0% ± 2.1
+ 454.8 min,   427.4M decisions,  1113 games ended,    122 throws each, entropy 0.383, value loss 1.1951, explained 0.70, kl 0.0433, epochs 1, lr 1.2e-05, 5.9 s (1.0 playing)
+ 457.2 min,   430.0M decisions,  1124 games ended,    128 throws each, entropy 0.367, value loss 1.1825, explained 0.70, kl 0.0343, epochs 1, lr 1.2e-05, 5.9 s (0.9 playing)
+ 459.5 min,   432.7M decisions,  1065 games ended,    126 throws each, entropy 0.386, value loss 1.1872, explained 0.70, kl 0.0383, epochs 2, lr 1.2e-05, 10.8 s (0.9 playing)
+ 461.7 min,   435.3M decisions,  1055 games ended,    126 throws each, entropy 0.396, value loss 1.1800, explained 0.71, kl 0.0475, epochs 1, lr 1.1e-05, 5.9 s (1.1 playing)
+   TEST, 25% = equal: random 100.0% ± 0.1   naive2 50.9% ± 2.2   careful_slopes 43.6% ± 2.1
+ 464.1 min,   437.9M decisions,  1073 games ended,    128 throws each, entropy 0.396, value loss 1.1871, explained 0.70, kl 0.0343, epochs 1, lr 1.1e-05, 6.1 s (1.0 playing)
+ 466.7 min,   440.5M decisions,  1109 games ended,    126 throws each, entropy 0.387, value loss 1.1898, explained 0.70, kl 0.0337, epochs 1, lr 1.1e-05, 6.2 s (1.0 playing)
+ 469.3 min,   443.2M decisions,  1096 games ended,    122 throws each, entropy 0.389, value loss 1.1877, explained 0.70, kl 0.0314, epochs 2, lr 1.1e-05, 11.4 s (1.0 playing)
+ 471.7 min,   445.8M decisions,  1085 games ended,    129 throws each, entropy 0.385, value loss 1.1966, explained 0.69, kl 0.0321, epochs 1, lr 1.1e-05, 6.2 s (1.0 playing)
+   TEST, 25% = equal: random 99.9% ± 0.1   naive2 53.8% ± 2.2   careful_slopes 41.7% ± 2.1
+ 474.2 min,   448.4M decisions,  1115 games ended,    127 throws each, entropy 0.376, value loss 1.1957, explained 0.69, kl 0.0322, epochs 2, lr 1.0e-05, 11.4 s (1.0 playing)
+ 477.1 min,   451.0M decisions,  1091 games ended,    121 throws each, entropy 0.375, value loss 1.1971, explained 0.68, kl 0.0388, epochs 1, lr 1.0e-05, 6.1 s (1.0 playing)
+ 479.7 min,   453.6M decisions,  1053 games ended,    120 throws each, entropy 0.380, value loss 1.1962, explained 0.69, kl 0.0336, epochs 2, lr 1.0e-05, 11.2 s (1.0 playing)
+   TEST, 25% = equal: random 100.0% ± 0.0   naive2 51.7% ± 2.2   careful_slopes 42.2% ± 2.1
+END after 480.2 min

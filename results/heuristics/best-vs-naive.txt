@@ -1,0 +1,10 @@
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             49.7% ± 3.0  stronger             1000 games, 99 throws each, 0 stopped, 1782 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             53.5% ± 3.0  stronger             1000 games, 97 throws each, 0 stopped, 1864 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             51.7% ± 3.1  stronger             1000 games, 97 throws each, 0 stopped, 1848 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             50.5% ± 3.0  stronger             1000 games, 100 throws each, 0 stopped, 1797 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             53.7% ± 3.1  stronger             1000 games, 98 throws each, 0 stopped, 1800 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             52.4% ± 3.3  stronger             1000 games, 96 throws each, 0 stopped, 1792 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             53.4% ± 2.9  stronger             1000 games, 97 throws each, 0 stopped, 1815 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             49.5% ± 3.2  stronger             1000 games, 98 throws each, 0 stopped, 1876 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             48.7% ± 3.4  stronger             1000 games, 96 throws each, 0 stopped, 1838 s
+1 mc1000x3b10,1,15,0:careful_slopes against 3 naive             52.8% ± 3.0  stronger             1000 games, 101 throws each, 0 stopped, 1870 s

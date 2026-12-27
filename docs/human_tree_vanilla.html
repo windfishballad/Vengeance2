@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human tree, vanilla</title>
+<meta name="claude:search" content="A decision tree of human_tree_vanilla, a hand-made player for the board game Vengeance à Chicago (Vendetta). Four questions sort every legal play into five ranks, with the ordered tie-breaks inside each rank, the rules it does not have yet, and its results by version. Night-blue board-game look.">
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2c3172;--deep:#1d2152;--card:#f6efdc;--ink:#1a1830;--pale:#e9e8fb;--gold:#f8d12e;--red:#e2473a;--line:#aab0ee}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--pale);font:17px/1.45 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+h1{font:400 clamp(34px,6vw,52px)/1.05 Limelight,Impact,serif;color:var(--gold);text-shadow:3px 3px 0 var(--red);margin:0 0 14px}
+h2{font:400 28px/1.1 Limelight,Impact,serif;color:var(--gold);margin:0 0 14px}
+p{max-width:66ch;margin:0 0 10px}
+.tree{display:grid;grid-template-columns:minmax(0,5fr) 92px minmax(0,7fr);margin-top:28px;align-items:center}
+.q{background:var(--deep);border:2px solid var(--gold);border-radius:14px;padding:14px 18px;font-weight:600;font-size:19px;line-height:1.25}
+.q small{display:block;font-weight:400;font-size:15px;color:#cfd0f3;margin-top:4px}
+.go{position:relative;height:34px}.go::before{content:"";position:absolute;left:0;right:9px;top:50%;border-top:2px solid var(--line)}
+.go::after{content:"";position:absolute;right:0;top:calc(50% - 6px);border:7px solid transparent;border-left-color:var(--line);border-right:0}
+.go b{position:absolute;left:50%;top:50%;transform:translate(-56%,-50%);background:var(--bg);padding:0 8px;color:#fff}
+.down{position:relative;height:58px;grid-column:1}.down::before{content:"";position:absolute;left:50%;top:0;bottom:9px;border-left:2px solid var(--line)}
+.down::after{content:"";position:absolute;left:calc(50% - 6px);bottom:0;border:7px solid transparent;border-top-color:var(--line);border-bottom:0}
+.down b{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--bg);padding:1px 8px;color:#fff}
+.gap{grid-column:2/4}
+.leaf{background:var(--card);color:var(--ink);border-radius:14px;padding:14px 18px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 14px;margin-block:9px}
+.leaf>i{font:400 40px/1 Limelight,Impact,serif;color:#c8352a}.leaf h3{margin:0;font-size:20px;line-height:1.2}.leaf p{margin:2px 0 0;font-size:16px}
+ol{margin:10px 0 0;padding:0;list-style:none;counter-reset:n}ol li{counter-increment:n;padding:6px 0 6px 28px;position:relative;border-top:1px solid #d5caa9;font-size:16px;line-height:1.35}
+ol li::before{content:counter(n);position:absolute;left:4px;font-weight:700;color:#c8352a}
+.last{grid-column:1/4}
+.dark{background:var(--deep)}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+ul{margin:0;padding-left:20px}li{margin:4px 0}
+.bar{display:grid;grid-template-columns:34px minmax(0,1fr) 56px;gap:10px;align-items:center;margin:5px 0}.bar div{background:#373d86;height:18px;border-radius:4px;position:relative}
+.bar div::before{content:"";display:block;height:100%;width:var(--w);background:var(--gold);border-radius:4px}.bar div::after{content:"";position:absolute;left:83.33%;top:-5px;bottom:-5px;border-left:2px dashed #fff}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.tree{grid-template-columns:minmax(0,1fr)}.go{height:52px;width:100%}.go::before{left:22px;right:auto;top:0;bottom:9px;border-top:0;border-left:2px solid var(--line)}.go::after{left:16px;right:auto;top:auto;bottom:0;border:7px solid transparent;border-top-color:var(--line);border-bottom:0}.go b{left:22px;top:44%;transform:translate(-50%,-50%);padding:0 4px}.down{grid-column:1;height:58px}.gap{display:none}.last{grid-column:1}.leaf{margin-block:0}.two{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section class="band"><div class="in">
+<h1>Human tree, vanilla</h1>
+<p>Each legal play is judged by the position it leads to. The questions put it in a rank from 1 (best) to 7. A play in a better rank always wins. Inside a rank, the numbered tie-breaks decide, in order.</p>
+<div class="tree">
+ <div class="q">Does this play win the game?</div><div class="go"><b>yes</b></div>
+ <div class="leaf"><i>1</i><div><h3>Win</h3><p>Play it.</p></div></div>
+ <div class="down"><b>no</b></div><div class="gap"></div>
+ <div class="q">Does my own godfather die?<small>He lands on two or more enemies</small></div><div class="go"><b>yes</b></div>
+ <div class="leaf"><i>7</i><div><h3>Suicide</h3><p>Never, unless every play does it.</p></div></div>
+ <div class="down"><b>no</b></div><div class="gap"></div>
+ <div class="q">Is he in the win zone with company?<small>The 6 squares from which one die can win, with a soldier on his square</small></div><div class="go"><b>yes</b></div>
+ <div class="leaf"><i>2</i><div><h3>In the win zone, with company</h3><ol><li>A <b>dangerous godfather killed</b> (see rank 3)</li><li>Safe square (6 before home), then an ordinary square <b>with two soldiers</b>, then an ordinary square with one, then the danger square (3 before home)</li><li>An <b>enemy godfather killed</b></li><li>The most of my own <b>soldiers alive</b></li><li>The most <b>enemy soldiers killed</b> by this play</li><li>The most shots</li><li>The best <b>godfathers held</b> score (see rank 5)</li><li>The best <b>soldiers held</b> score (see rank 5)</li><li>The fewest <b>exposed soldiers:</b> 0 in base or on a safe square, 1 for an ordinary square, all of them on a danger square</li><li>If nobody is within 12 squares behind him: the <b>nearest follower</b> as close as possible</li><li>Random</li></ol></div></div>
+ <div class="down"><b>no</b></div><div class="gap"></div>
+ <div class="q">Does this play kill a dangerous godfather?<small>An enemy godfather in his own win zone, whom his men could reach with one throw</small></div><div class="go"><b>yes</b></div>
+ <div class="leaf"><i>3</i><div><h3>Kill the dangerous godfather</h3><p>Even if mine ends up alone, but better with company. Then the order of rank 5, or of rank 6 if alone.</p></div></div>
+ <div class="down"><b>no</b></div><div class="gap"></div>
+ <div class="q">Is he alone in the win zone, in a good spot?<small>Catchability above 0, killability 0, and on the safe square. In a race, any square will do</small></div><div class="go"><b>yes</b></div>
+ <div class="leaf"><i>4</i><div><h3>Wait alone in the win zone</h3><p>Better than company outside it. Then the order of rank 6.</p><p><b>Race:</b> another godfather is in his own win zone, with company or with one of his men able to reach him in one throw.</p></div></div>
+ <div class="down"><b>no</b></div><div class="gap"></div>
+ <div class="q">Does he have company?<small>A soldier on his square, or he is in base. A captive counts as alone.</small></div><div class="go"><b>no</b></div>
+ <div class="leaf"><i>6</i><div><h3>Alone</h3><ol><li>An <b>enemy godfather killed</b> by this play</li><li><b>Catchability:</b> the most throws in which one of my men reaches him</li><li>If nobody is within 12 squares behind him: the <b>nearest follower</b> as close as possible</li><li><b>Killability:</b> the least chance that two men of one enemy meet on his square in one turn. One is enough if he is a hostage or holds one</li><li>In the win zone rather than before it; there a <b>safe</b> square, then an <b>ordinary</b> one, then the <b>danger</b> square</li><li>Before the zone: the most progress</li><li>The most of my own <b>soldiers alive</b></li><li>The most <b>enemy soldiers killed</b> by this play</li><li>The most shots</li><li>The best <b>godfathers held</b> score (see rank 5)</li><li>The best <b>soldiers held</b> score (see rank 5)</li><li>The fewest <b>exposed soldiers:</b> 0 in base or on a safe square, 1 for an ordinary square, all of them on a danger square</li><li>Random</li></ol></div></div>
+ <div class="down"><b>yes</b></div><div class="gap"></div>
+ <div class="leaf last"><i>5</i><div><h3>On the way with company, or in base</h3><ol><li>The most <b>progress:</b> base 0, his base square 1, and so on; a safe square counts +0.5, a danger square −3.5</li><li>An <b>enemy godfather killed</b></li><li>The most <b>expected progress:</b> average over the 36 throws of the best gain he can make with company, with the same bonus and malus, counted only up to the win zone</li><li>On a square neither safe nor danger: <b>two soldiers</b> with him rather than one</li><li>The most of my own <b>soldiers alive</b></li><li>The most <b>enemy soldiers killed</b> by this play</li><li>The most shots</li><li>The fewest <b>exposed soldiers:</b> 0 in base or on a safe square, 1 for an ordinary square, all of them on a danger square</li><li>The best <b>godfathers held</b> score: for each enemy godfather I hold, the throws (of 36) in which another of my men can come and kill him, less those in which his side can come and free him</li><li>The best <b>soldiers held</b> score: the same for the enemy soldiers I hold, less the same for my own soldiers held by others. Not counted when the captor is a godfather</li><li>On such a square, with only one soldier: the best <b>recovery,</b> the chance that another of my men reaches him if a shot kills his company</li><li>If nobody is within 12 squares behind him: the <b>nearest follower</b> as close as possible</li><li>Random</li></ol></div></div>
+</div></div></section>
+<section class="band dark"><div class="in two">
+<div><h2>No rule for these yet</h2><ul><li>Lone soldiers an enemy can take by landing on them</li><li>The other players’ godfathers: blocking them, or slowing the leader</li></ul></div>
+<div><h2>Its versions against naive2</h2><div id="bars"></div><p style="font-size:15px;margin-top:12px">Two against two, at least 200,000 games each, ±0.2. The dashed line is equal strength, 50%.</p></div>
+</div></section>
+<script>{const v=[28.2,43.8,46.5,46.6,46.8,46.8,48.8,48.6,48.7,48.8,50.2,50.8,50.9,51.1,51.6,51.7,51.7,51.8,54.8,54.9];document.getElementById('bars').innerHTML=v.map((x,i)=>`<div class="bar"><span>v${i+1}</span><div style="--w:${x/60*100}%"></div><span>${x.toFixed(1)}%</span></div>`).join('')}</script>
+</body></html>

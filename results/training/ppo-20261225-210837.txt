@@ -1,0 +1,5 @@
+runs/ppo-20261225-210837
+{'minutes': 0.9, 'slots': 4096, 'steps': 32, 'batch': 8192, 'epochs': 3, 'lr': 0.0003, 'lam': 0.95, 'entropy': 0.01, 'clip': 0.2, 'chance': 0.25, 'width': 128, 'layers': 4, 'threads': 4, 'seed': 1, 'eval_minutes': 5, 'opponents': 'random', 'resume': None}
+911681 parameters
+   0.1 min,     0.1M decisions,     0 games ended,      0 throws each, entropy 1.955, value loss 1.3863, explained 1.00, kl 0.0000, epochs 3, 7.2 s (1.5 playing)
+END after 0.9 min

@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Attention on the board</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f6;--card:#fff;--ink:#191919;--soft:#666;--line:#dcdcdc;--lo:255,255,255;--hi:15,75,150;--sel:#d9480f}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#383838;--lo:25,25,25;--hi:110,180,255;--sel:#ff9a5c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:16px 20px}
+h1{font-size:19px;margin:0 0 2px}p{margin:0;color:var(--soft);max-width:900px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:12px 0}.bar span{color:var(--soft)}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 11px;cursor:pointer;margin-left:4px}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#info{margin:0 0 10px;color:var(--ink)}#heads{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;max-width:1500px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.card h2{font-size:14.5px;margin:0 0 6px;font-weight:600}
+svg{display:block;width:100%}svg text{font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.cell{cursor:pointer;stroke:var(--line);stroke-width:.02}.sel{fill:none;stroke:var(--sel);stroke-width:.09;pointer-events:none}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);padding:6px 9px;border-radius:6px;font-size:13px;display:none;max-width:270px;z-index:5}
+.scale{display:inline-block;width:130px;height:11px;border:1px solid var(--line);border-radius:3px;vertical-align:-1px;margin:0 6px;background:linear-gradient(90deg,rgb(var(--lo)),rgb(var(--hi)))}
+details{margin-top:14px;max-width:1500px}table{border-collapse:collapse;font-size:13px}td,th{padding:2px 10px 2px 0;text-align:right}td:first-child,th:first-child{text-align:left}
+</style></head><body>
+<h1>What does the network look at?</h1>
+<p>Click a square, a player or the turn: each board shows where one head takes its information from to update that token. Darker means more attention. The 33 shares of a board add up to 100%; looking everywhere equally would give 3% each.</p>
+<div class="bar"><div id="pos"><span>Position</span></div><div id="lay"><span>Layer</span></div><div><span>0%</span><i class="scale"></i><span id="max"></span></div></div>
+<p id="info"></p><div id="heads"></div>
+<p style="margin-top:12px">Men move clockwise. In each square: number of the player, <b>G</b> his godfather, dots his soldiers; <b>h</b> a hostage and his owner. Player 0 is the one to move. Letters: D danger, S shoot, B base, + safe.</p>
+<details><summary>Table of the values</summary><div id="table"></div></details><div id="tip"></div>
+<script src="data.js"></script><script>
+const $=i=>document.getElementById(i),NS="http://www.w3.org/2000/svg",T="DNSB+SN";let P=2,L=0,Q=3;
+// 28 squares around an 8 x 8 frame, clockwise; the players and the turn in the middle
+const at=i=>i<7?[i,0]:i<14?[7,i-7]:i<21?[7-(i-14),7]:i<28?[0,7-(i-21)]:[[3.5,1.6],[5.4,3.5],[3.5,5.4],[1.6,3.5],[3.5,3.5]][i-28];
+const el=(n,a,p,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.appendChild(e);return e};
+const rgb=n=>getComputedStyle(document.documentElement).getPropertyValue(n).split(",").map(Number);
+const ob=()=>DATA.positions[P].obs,sq=s=>ob().slice(5*s,5*s+5),pl=p=>ob().slice(140+5*p,145+5*p),tu=()=>ob().slice(160);
+const name=i=>i<28?"square "+i:i<32?"player "+(i-28):"the turn";
+function what(i){if(i<28){const s=sq(i),t={D:"danger",N:"neutral",S:"shoot",B:"base of player "+((i-3)/7),"+":"safe"}[T[i%7]];let x="Square "+i+", "+t;if(s[0])x+=": player "+(s[0]-1)+(s[2]?", godfather":"")+(s[1]?", "+s[1]+" soldier"+(s[1]>1?"s":""):"");if(s[3])x+=", holds "+(s[4]?"the godfather":"a soldier")+" of player "+(s[3]-1);return x}
+ if(i<32){const p=pl(i-28);return "Player "+(i-28)+": "+p[0]+" soldiers in base, "+p[1]+" dead, godfather "+(p[2]?p[2]-1+" squares past his base"+(p[3]?", captive":""):"in base")+(p[4]?", plays in "+p[4]+" turn"+(p[4]>1?"s":""):", to move")}
+ const t=tu();return "The turn: dice "+t[0]+(t[1]?" and "+t[1]:"")}
+function buttons(id,n,get,set,lab){for(let i=0;i<n;i++){const b=document.createElement("button");b.textContent=lab(i);b.onclick=()=>{set(i);draw()};$(id).appendChild(b);b.upd=()=>b.setAttribute("aria-pressed",get()===i)}}
+buttons("pos",DATA.positions.length,()=>P,i=>P=i,i=>i+1);buttons("lay",4,()=>L,i=>L=i,i=>i+1);
+function draw(){document.querySelectorAll(".bar button").forEach(b=>b.upd());const d=DATA.positions[P],A=d.a[L].map(h=>h[Q]),M=Math.max(...A.flat()),lo=rgb("--lo"),hi=rgb("--hi");
+ $("max").textContent=(M/10).toFixed(0)+"%";
+ const mv=d.plays[0].moves,one=k=>mv[k]===255?"":(mv[k+2]?"godfather ":"soldier ")+(mv[k]===28?"from base":"from "+mv[k])+" to "+mv[k+1];
+ $("info").textContent="Dice "+tu()[0]+(tu()[1]?" and "+tu()[1]:"")+". Win chances of players 0 to 3: "+d.value.map(v=>Math.round(100*v)+"%").join(", ")+". Favourite play ("+Math.round(100*d.plays[0].p)+"%): "+[one(0),one(3)].filter(Boolean).join(", ")+". Selected: "+what(Q)+".";
+ $("heads").replaceChildren();
+ A.forEach((w,h)=>{const c=document.createElement("div");c.className="card";const t=document.createElement("h2");
+  const top=w.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0])[0];t.textContent="Head "+(h+1)+": looks most at "+name(top[1])+" ("+(top[0]/10).toFixed(0)+"%)";c.appendChild(t);
+  const s=el("svg",{viewBox:"-.1 -.1 8.2 8.2",role:"img","aria-label":t.textContent},c);
+  for(let i=0;i<33;i++){const [x,y]=at(i),f=M?w[i]/M:0,g=lo.map((v,k)=>Math.round(v+(hi[k]-v)*f)),lum=(.3*g[0]+.59*g[1]+.11*g[2])/255,ink=lum>.5?"#191919":"#fff";
+   const r=el("rect",{x:x+.03,y:y+.03,width:.94,height:.94,rx:i<28?.06:.3,class:"cell",fill:`rgb(${g})`},s);r.onclick=()=>{Q=i;draw()};
+   r.onmousemove=e=>{const b=$("tip");b.style.display="block";b.style.left=Math.min(e.clientX+14,innerWidth-285)+"px";b.style.top=e.clientY+14+"px";b.textContent=(w[i]/10).toFixed(1)+"% of head "+(h+1)+". "+what(i)};r.onmouseleave=()=>$("tip").style.display="none";
+   if(i===Q)el("rect",{x:x+.05,y:y+.05,width:.9,height:.9,rx:i<28?.06:.3,class:"sel"},s);
+   const tx=(a,b,z,v,k)=>el("text",{x:x+a,y:y+b,"font-size":z,fill:ink,"font-weight":k||400},s,v);
+   if(i<28){tx(.2,.17,.17,i);if(T[i%7]!=="N")tx(.8,.17,.19,T[i%7]);const q=sq(i);if(q[0])tx(.5,.47,.33,(q[0]-1)+(q[2]?"G":"")+"•".repeat(q[1]),700);if(q[3])tx(.32,.78,.2,"h"+(q[3]-1)+(q[4]?"G":""),600)}
+   else tx(.5,.42,.24,i<32?"player "+(i-28):"turn",600);
+   if(w[i]>=60||w[i]===top[0])tx(i<28?.72:.5,.78,.2,(w[i]/10).toFixed(0)+"%")}
+  $("heads").appendChild(c)});
+ $("table").innerHTML="<table><tr><th>Token</th>"+[1,2,3,4].map(h=>"<th>Head "+h+"</th>").join("")+"</tr>"+[...Array(33).keys()].map(i=>"<tr><td>"+name(i)+"</td>"+A.map(w=>"<td>"+(w[i]/10).toFixed(1)+"%</td>").join("")+"</tr>").join("")+"</table>"}
+const start=new URLSearchParams(location.search);if(start.has("p")){P=+start.get("p")-1;L=+start.get("l")-1;Q=+start.get("q")}
+matchMedia("(prefers-color-scheme: dark)").onchange=draw;draw();
+</script></body></html>

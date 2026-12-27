@@ -1,0 +1,22 @@
+weights 19 opponents naive,careful6,runner run runs/spsa-20261225-121215
+  0.0 min, step 1: +0.02 ± 0.27 points over the start
+END, step 15, on new dice: +0.45 ± 0.22 points over the start
+  W_SAFE             100.00 ->   101.39
+  W_SAFE_ALONE         0.80 ->     0.80
+  W_DANGER            10.00 ->     9.74
+  W_COMPANY           90.00 ->    89.50
+  W_CATCH              0.90 ->     0.92
+  W_RISK             120.00 ->   114.80
+  W_CAPTIVE          150.00 ->   146.07
+  W_SHOT_RISK          5.00 ->     4.91
+  W_DIE               80.00 ->    81.15
+  W_CAN_WIN          120.00 ->   112.54
+  W_SOLDIER           20.00 ->    20.07
+  W_HOSTAGE           10.00 ->     9.56
+  W_GF_HOSTAGE        60.00 ->    56.35
+  W_SHOT               8.00 ->     7.82
+  W_EXPOSED            8.00 ->     8.49
+  W_EXPOSED_SHOTS      3.00 ->     3.18
+  W_KILL_GF          250.00 ->   234.86
+  W_KILL_SOLDIER     140.00 ->   145.30
+  W_SETUP              0.30 ->     0.29

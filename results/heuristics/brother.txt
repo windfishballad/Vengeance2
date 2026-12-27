@@ -1,0 +1,11 @@
+Brother's plans, share of games won in %, 200,000 games each (2 v 2 even = 50, 1 v 3 even = 25)
+            2v2 vanilla  2v2 aggressive  1v3 vanilla  1v3 aggressive  2v2 previous version
+v1             17.25         14.92           5.90          4.81          -
+v2             21.2          19.35           7.9           6.9           56.6
+v3             31.15         28.51          13.10         11.34          63.99
+v3_late        28.93         25.85           -             -             62.14 (v v2)
+v4             28.11         25.08          11.21          9.48          46.63   (he never leaves before the men are placed, with 4 men or more)
+tour           13.26         14.01           8.38          7.77          32.12 (v v4), 28.99 (v v3)
+One of each at a table (even = 25): tour 7.9, v4 9.1, vanilla 25.4, net-8h 57.7 (72,000 games); tour 12.0, v4 14.4, vanilla 35.2, aggressive 38.3 (48,000)
+tour2          20.83         20.84          10.30          9.78          64.54 (v tour), 44.78 (v v4), 41.62 (v v3)   (two deaths each instead of three)
+One of each: tour2 9.8, v4 8.5, vanilla 24.8, net-8h 56.9 (72,000 games); tour2 14.3, v4 14.2, vanilla 34.3, aggressive 37.2 (48,000)

@@ -1,0 +1,41 @@
+weights 19 opponents naive,careful6,runner run runs/spsa-20261225-121310
+  0.0 min, step 1: +1.13 ± 0.66 points over the start
+  1.0 min, step 45: +12.25 ± 0.73 points over the start
+  2.0 min, step 96: +12.73 ± 0.72 points over the start
+  3.0 min, step 146: +12.51 ± 0.72 points over the start
+  4.1 min, step 210: +13.73 ± 0.72 points over the start
+  5.1 min, step 274: +13.85 ± 0.73 points over the start
+  6.1 min, step 338: +14.59 ± 0.72 points over the start
+  7.1 min, step 402: +14.49 ± 0.71 points over the start
+  8.1 min, step 463: +13.77 ± 0.72 points over the start
+  9.1 min, step 528: +14.84 ± 0.72 points over the start
+ 10.1 min, step 594: +14.68 ± 0.71 points over the start
+ 11.1 min, step 653: +15.25 ± 0.71 points over the start
+ 12.1 min, step 717: +14.30 ± 0.71 points over the start
+ 13.2 min, step 783: +14.99 ± 0.72 points over the start
+ 14.2 min, step 848: +14.95 ± 0.72 points over the start
+ 15.2 min, step 913: +14.84 ± 0.71 points over the start
+ 16.2 min, step 979: +14.71 ± 0.71 points over the start
+ 17.2 min, step 1045: +15.06 ± 0.72 points over the start
+ 18.2 min, step 1111: +15.15 ± 0.72 points over the start
+ 19.2 min, step 1176: +14.83 ± 0.72 points over the start
+END, step 1222, on new dice: +15.72 ± 0.28 points over the start
+  W_SAFE             100.00 ->   261.20
+  W_SAFE_ALONE         0.80 ->     0.74
+  W_DANGER            10.00 ->    19.92
+  W_COMPANY           90.00 ->    44.18
+  W_CATCH              0.90 ->     0.96
+  W_RISK             120.00 ->     4.17
+  W_CAPTIVE          150.00 ->   238.08
+  W_SHOT_RISK          5.00 ->    19.77
+  W_DIE               80.00 ->   133.19
+  W_CAN_WIN          120.00 ->   217.29
+  W_SOLDIER           20.00 ->    26.69
+  W_HOSTAGE           10.00 ->     0.44
+  W_GF_HOSTAGE        60.00 ->     0.01
+  W_SHOT               8.00 ->     9.54
+  W_EXPOSED            8.00 ->     7.21
+  W_EXPOSED_SHOTS      3.00 ->     3.49
+  W_KILL_GF          250.00 ->    48.82
+  W_KILL_SOLDIER     140.00 ->    76.81
+  W_SETUP              0.30 ->     0.73

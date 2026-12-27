@@ -1,0 +1,7 @@
+runs/ppo-20261225-210739
+{'minutes': 0.4, 'slots': 4096, 'steps': 32, 'batch': 8192, 'epochs': 3, 'lr': 0.0003, 'lam': 0.95, 'entropy': 0.01, 'clip': 0.2, 'chance': 0.25, 'width': 128, 'layers': 4, 'threads': 4, 'seed': 1, 'eval_minutes': 5, 'opponents': 'random', 'resume': None}
+911681 parameters
+   TEST, 25% = equal: random 20.1% ± 0.4 (1644 stopped)
+   0.5 min,     0.1M decisions,     0 games ended,      0 throws each, entropy 1.955, value loss 1.3863, explained 1.00, kl 0.0000, epochs 3
+   TEST, 25% = equal: random 36.1% ± 1.5 (1278 stopped)
+END after 0.7 min

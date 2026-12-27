@@ -1,0 +1,97 @@
+The naive_v family (sim/heuristics.hpp), two against two, 50% = equal strength. Each version against the one before, and against naive2 (reference).
+v1: company; win zone; before it, raw progress
+2         naive_v1 against 2 naive2            28.2% ± 0.2  weaker               300000 games, 99 throws each, 0 stopped, 8 s
+2         naive_v1 against 2 runner            50.8% ± 0.4  stronger             60000 games, 90 throws each, 0 stopped, 2 s
+v2: v1 + ties broken by expected progress (company, before the win zone) and by catchability (no company)
+2 naive_v2 against 2 naive_v1   66.5% ± 0.2   200k games   (expected progress alone 63.2% ± 0.2, catchability alone 53.4% ± 0.2)
+2 naive_v2 against 2 naive2     43.8% ± 0.2   200k games
+v3: v2 + the base counts as company, with progress 0 (his base square is 1); expected progress also counted from the base
+2 naive_v3 against 2 naive_v2   52.4% ± 0.2   200k games
+2 naive_v3 against 2 naive2     46.5% ± 0.2   200k games
+v4: v3 + expected progress capped at entering the win zone
+2 naive_v4 against 2 naive_v3   50.3% ± 0.1   300k games
+2 naive_v4 against 2 naive2     46.6% ± 0.2   300k games
+v5: v4 + in the win zone with company: safe square, then the others, then the danger square (the same order without company changes nothing: 50.0% ± 0.0)
+2 naive_v5 against 2 naive_v4   50.2% ± 0.1   200k games
+2 naive_v5 against 2 naive2     46.8% ± 0.2   200k games
+v6: v5 + without company, catchability before the win zone and progress (after the win zone but before progress: 50.0% ± 0.0 against v5)
+2 naive_v6 against 2 naive_v5   49.9% ± 0.0   200k games
+2 naive_v6 against 2 naive2     46.8% ± 0.2   200k games
+v7: v6 + last ties by the number of shots earned
+2         naive_v7 against 2 naive_v6          52.5% ± 0.2  stronger             199998 games, 76 throws each, 0 stopped, 10 s
+2         naive_v7 against 2 naive2            48.8% ± 0.2  weaker               199998 games, 93 throws each, 0 stopped, 11 s
+(tried: a captive godfather puts enemies killed just after catchability: 50.0% ± 0.0 against v7, 400k games, not kept)
+(tried: v7 never letting his own godfather die when avoidable: 49.8% ± 0.1 against v7, 200k games, not kept. v7 does it in 0.4% of its decisions)
+v8: v7 + never lets his own godfather die (just after winning)
+2         naive_v8 against 2 naive_v7          49.8% ± 0.0  weaker               199998 games, 77 throws each, 0 stopped, 10 s
+2         naive_v8 against 2 naive2            48.6% ± 0.2  weaker               199998 games, 91 throws each, 0 stopped, 11 s
+v9: v8 + on the ordinary squares of the win zone, two soldiers with him rather than one
+2         naive_v9 against 2 naive_v8          50.1% ± 0.0  stronger             300000 games, 76 throws each, 0 stopped, 15 s
+2         naive_v9 against 2 naive2            48.7% ± 0.2  weaker               300000 games, 91 throws each, 0 stopped, 16 s
+v10: v9 + alone: lowest killability just after catchability (just before it: 49.8% ± 0.1 against v9, not kept)
+2 naive_v10 against 2 naive_v9   50.0% ± 0.0   500k games
+2 naive_v10 against 2 naive2     48.8% ± 0.2   300k games
+v11: v10 + number of my soldiers alive, just before the shots
+2        naive_v11 against 2 naive2            50.2% ± 0.2  no clear difference  300000 games, 91 throws each, 0 stopped, 19 s
+2        naive_v11 against 2 naive_v10         50.8% ± 0.1  stronger             300000 games, 76 throws each, 0 stopped, 19 s
+v12: v11 + before the win zone, safe square +0.5 and danger square -3.5, in raw and expected progress (bonus 0.5, against v11: malus 1.5 50.5%, 2.5 50.6%, 3.5 50.6%, 4.5 50.3%; bonus 1.5 to 3.5: 50.0 to 50.4%; bonus 4.5: about 49%)
+2        naive_v12 against 2 naive2            50.8% ± 0.2  stronger             300000 games, 91 throws each, 0 stopped, 20 s
+2        naive_v12 against 2 naive_v11         50.6% ± 0.2  stronger             300000 games, 76 throws each, 0 stopped, 21 s
+v13: v12 + on the way with company, on a square neither safe nor danger: recovery (catchability if a shot killed his company), after the shots 50.3% ± 0.1 against v12 (400k games); before the shots 49.7%, before soldiers alive 49.6%
+2        naive_v13 against 2 naive2            50.9% ± 0.2  stronger             300000 games, 91 throws each, 0 stopped, 20 s
+2        naive_v13 against 2 naive_v12         50.2% ± 0.1  stronger             300000 games, 78 throws each, 0 stopped, 21 s
+v14: v13 + on the way, on a square neither safe nor danger: two soldiers rather than one, just after expected progress; recovery only with one soldier. Places against v13, 600k games: before soldiers alive 50.100, before shots 50.101, before recovery 50.097 (± 0.04), after recovery 50.010 ± 0.015; before expected progress 49.1
+naive_v14 v naive2 51.072 ± 0.180 300000
+naive_v14 v naive_v13 50.070 ± 0.052 300000
+v15: v14 + fewest soldiers in the open (safe square or base 0, ordinary square 1, danger square all), just after the shots in all cases. Places against v14: before two soldiers 47.8, before soldiers alive 47.8, before shots 49.5, after shots 50.23, after recovery 50.17 (± 0.15). Against the kept one: only the win zone earlier 49.5 / 49.8, only alone earlier 49.6 / 49.99 (before soldiers alive / before shots)
+naive_v15 v naive2 51.637 ± 0.179 300000
+naive_v15 v naive_v14 50.355 ± 0.141 300000
+v16: v15 + nearest soldier behind the godfather as close as possible when none is within 12 squares; written branch by branch (one list for all would no longer fit a double). Places against v15, 250k games: alone: after catchability 50.07 ± 0.05, after progress 50.03, before shots 50.02, after shots 50.01, last 50.00; on the way: before two soldiers 49.7, before soldiers alive 49.8, before shots 49.8, after shots 49.95, before or after recovery 50.02; win zone: 49.9, 49.9, 49.9, last 49.98 (± 0.05 to 0.12)
+naive_v16 v naive2 51.689 ± 0.180 300000
+naive_v16 v naive_v15 50.101 ± 0.058 499998
+(tried and dropped, gain too small) v17: v16 + shots earlier when an enemy godfather is exposed (danger square; alone or captive on an ordinary one). Places against v16, 200k games: alone after catchability 49.995, after follower 50.022, after killability 50.020, before soldiers alive 50.020 (± 0.02); on the way just before / after two soldiers 49.92, 49.92 (± 0.04): left just after soldiers alive; win zone before the kind of square 49.96, after it 50.045 (± 0.06). Shots with nobody exposed moved after exposed soldiers: 49.83 ± 0.11, not kept
+naive_v17 v naive_v16 50.041 ± 0.037 600000
+naive_v17 (before renaming, same plays) v naive2 51.695 ± 0.157 399996
+(first v17, taken out later by the user until the kill rules are in: code in runs/heuristics-with-hostage-score.hpp) v16 + hostage score, soldiers only: alone after shots, on the way after recovery, win zone after exposed soldiers. First trials also counted a godfather leaving base as able to come (50.091 ± 0.074, 50.065 ± 0.060 against v16); corrected to soldiers only:
+naive_v17 v naive_v16 50.027 ± 0.066 499998 and 50.028 ± 0.065 499998
+naive_v17 v naive2 51.657 ± 0.156 399996
+v17, user: the man who comes to kill may be the godfather (leaving base by one die; on the track the soldier beside him already covers it). Back in the code, checked against tests/test_arena.py:
+naive_v17 v naive_v16 50.090 ± 0.065 499998 and 50.131 ± 0.066 499998
+naive_v17 v naive2 51.710 ± 0.155 399996
+(tried, nothing) score of enemy godfathers held, on top of the hostage score: all places 50.00 or less (1M games)
+v17 (new, replaces the hostage one): v16 + enemy godfathers killed (alone: first; on the way: after progress; win zone: after the kind of square) + enemy soldiers killed just after own soldiers alive, everywhere + alone in the win zone safe, ordinary, danger. No hostage rules.
+Godfather kill, 1M games: above company 49.58, on the way above the win zone 49.70, first on the way 49.985 ± 0.037, after progress +0.042 ± 0.027 over after expected progress, first when alone 49.996 ± 0.013, first in the win zone 49.973 ± 0.010. Soldiers killed alone 50.32 ± 0.05 against v16; lone order in the zone 50.000 ± 0.001
+naive_v17 v naive_v16 50.305 ± 0.091 399996 and 50.259 ± 0.091 399996
+naive_v17 v naive2 51.710 ± 0.156 399996
+v18: v17 + killing a "dangerous" godfather (in his own win zone at the start of my turn, his men can reach him) before everything except the win zone with company, even if mine ends up alone; first in the win zone list. Changes 6 choices in 100,000. Above entering the win zone: 49.990 ± 0.008; very top without the catchability condition 49.965 ± 0.011
+naive_v18 v naive_v17 50.007 ± 0.008 499998 and 50.004 ± 0.008 499998
+naive_v18 v naive2 51.801 ± 0.156 399996
+v19: v18 + alone in the win zone, catchable (> 0) and not killable (0), better than with company outside it (below killing a dangerous godfather): on the safe square only, or any square in a race (another godfather in his own win zone, with company or within reach of one of his men). User's choice.
+Against v18, 600k games: safe only 52.65 ± 0.08, any square 52.77 ± 0.11. Safe or ordinary against any 50.07 ± 0.05, against safe only 50.29 ± 0.10. The race rule against safe only 50.19 ± 0.07, against safe or ordinary 49.94 ± 0.07
+naive_v19 v naive_v18 52.729 ± 0.110 399996 and 52.753 ± 0.110 399996
+naive_v19 v naive2 54.745 ± 0.155 399996 and 54.911 ± 0.156 399996
+v20: v19 + score of the enemy godfathers held, then score of the soldiers held (throws that kill less throws that free; for soldiers less the same for mine; a godfather may be the one who comes); after the shots, on the way after the exposed soldiers.
+Soldiers only against v19: 50.12 ± 0.06. Godfathers directly above soldiers against soldiers only: 50.01 ± 0.02 (the user wants them above); higher: win zone after a godfather killed 49.92 ± 0.03, alone after catchability 49.97 ± 0.02, on the way above expected progress 49.67 ± 0.16. Number of godfathers held before the score: worse (48.5 above expected progress)
+naive_v20 v naive_v19 50.149 ± 0.089 399996 and 50.176 ± 0.090 399996
+naive_v20 v naive2 54.806 ± 0.155 399996 and 55.032 ± 0.156 399996
+
+WEIGHTED SCORES with the indicators of the tree (sim/spsa.py --mixed, 35 min each, 11 threads, against careful_slopes and naive_v20), 2 v 2, 200k games:
+careful_tree (careful_slopes + 13 indicators, with slopes): v careful_slopes 55.52 ± 0.22, v naive_v20 62.37 ± 0.21; 1 v 3 careful_slopes 29.17 ± 0.20
+tree_weighted (only the indicators of the tree, no slopes): v careful_slopes 53.13 ± 0.23, v naive_v20 60.05 ± 0.22; 1 v 3 careful_slopes 27.05 ± 0.19
+careful_tree v tree_weighted 52.48 ± 0.24; naive_v20 1 v 3 careful_tree 15.37 ± 0.16; naive_v20 v careful_slopes 42.95 ± 0.16
+
+RENAMED: naive_v20 is now human_tree_vanilla; naive_v1 to v19 taken out of the code (kept in runs/heuristics-with-naive-v1-to-v20.hpp, checks in runs/test_arena-with-naive-v1-to-v20.py). New branch human_tree_aggressive, starting as a copy.
+
+human_tree_aggressive: vanilla + before the win zone, alone on a safe square, catchable > 50%, killable < 10%, beats keeping company if he is more than 4 squares further ahead (progress with the safe and danger adjustments). Limits tried: catchable 30-80%, killable 1-30%, extra squares 0-6; other squares than safe without the 4 squares: 38%.
+human_tree_aggressive v human_tree_vanilla 50.861 ± 0.113 399996
+human_tree_aggressive v careful_slopes 44.252 ± 0.170 333096 (vanilla: 42.930 ± 0.154)
+human_tree_very_aggressive: the same on any square, catchable > 20% and > killable. For fun, not for strength.
+human_tree_very_aggressive v human_tree_vanilla 44.688 ± 0.156 399996
+
+human_tree_aggressive, 2nd rule: before the win zone, each soldier killed is worth 2 squares of progress (with company, or alone in the good spot); elsewhere, when alone, soldiers killed come right after godfathers killed, before catchability.
+Trial, v aggressive without the rule / v careful_slopes (without the rule 44.20 ± 0.16): this version 51.53 ± 0.14 / 45.16 ± 0.19; price only: 2 squares 51.33 ± 0.14 / 45.05 ± 0.19; 3 squares 51.28 ± 0.14 / 45.06 ± 0.19; 4 squares 51.11 ± 0.15 / 44.87 ± 0.19
+A price for a godfather killed (4, 10, 20 squares): nothing. Higher places in the lists only: 50.87 at most (before expected progress).
+3 squares from the main code: v human_tree_vanilla 52.024 ± 0.149, v careful_slopes 44.811 ± 0.167, v careful_tree 39.899 ± 0.184
+human_tree_aggressive v human_tree_vanilla 52.180 ± 0.147 399996
+human_tree_aggressive v careful_tree 39.970 ± 0.187 266304
+human_tree_aggressive v careful_slopes 44.941 ± 0.169 336384

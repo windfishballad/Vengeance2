@@ -1,0 +1,2 @@
+weights 46 opponents naive,careful6,runner run runs/spsa-20261225-131904
+  0.0 min, step 1: -0.70 ± 0.62 points over the start

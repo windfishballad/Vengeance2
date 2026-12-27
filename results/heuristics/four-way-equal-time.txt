@@ -1,0 +1,15 @@
+67 games 61 s [24, 24, 7, 12]
+144 games 121 s [50, 50, 23, 21]
+209 games 181 s [70, 74, 30, 35]
+285 games 242 s [94, 98, 45, 48]
+356 games 302 s [114, 123, 62, 57]
+420 games 363 s [132, 153, 73, 62]
+487 games 424 s [152, 175, 85, 75]
+549 games 484 s [170, 193, 98, 88]
+613 games 545 s [190, 213, 105, 105]
+673 games 605 s [207, 231, 119, 116]
+720 games, 0.89 s each, 103 throws each
+  small net                    30.7% ± 3.4 | 25.5 decisions a game, 3.1 ms each (median 3.0), 1 simulations (median 1), 0% of plays changed
+  small net, MCTS              34.2% ± 3.5 | 25.4 decisions a game, 16.2 ms each (median 16.2), 117 simulations (median 102), 3% of plays changed
+  careful_tree                 18.3% ± 2.8 | 23.8 decisions a game, 0.0 ms each (median 0.0), 0 simulations (median 0), 0% of plays changed
+  careful_tree, Monte Carlo    16.8% ± 2.7 | 23.5 decisions a game, 16.8 ms each (median 16.8), 374 simulations (median 336), 50% of plays changed

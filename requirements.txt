@@ -1,0 +1,8 @@
+--extra-index-url https://download.pytorch.org/whl/cu132
+torch==2.16.0+cu132
+numpy==2.5.5
+ziglang==0.17.1
+pytest==9.2.0
+# Only for compare/
+cython==3.3.2
+setuptools==84.2.1

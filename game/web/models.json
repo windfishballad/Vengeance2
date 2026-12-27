@@ -1,0 +1,6 @@
+{
+  "about": "To replace a model, put a GLB file in web/models/ and write its name here. A scale of 1 means 1 unit = 100 board units: a square is 2 units deep and a soldier 0.95 high. Feet at height 0, looking towards +z. rotation is in degrees. Parts whose material is called 'player' take the player's colour.",
+  "soldier":   { "file": null, "scale": 1, "rotation": [0, 0, 0] },
+  "godfather": { "file": null, "scale": 1, "rotation": [0, 0, 0] },
+  "car":       { "file": null, "scale": 1, "rotation": [0, 0, 0] }
+}

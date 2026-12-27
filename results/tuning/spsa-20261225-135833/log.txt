@@ -1,0 +1,78 @@
+weights 46 opponents careful_tuned,naive2,careful6 run runs/spsa-20261225-135833
+  0.0 min, step 1: -2.28 ± 0.71 points over the start
+  1.0 min, step 57: -0.22 ± 0.72 points over the start
+  2.0 min, step 114: -0.69 ± 0.71 points over the start
+  3.0 min, step 172: -0.27 ± 0.72 points over the start
+  4.0 min, step 230: +0.30 ± 0.72 points over the start
+  5.1 min, step 288: +0.21 ± 0.71 points over the start
+  6.1 min, step 346: -0.08 ± 0.71 points over the start
+  7.1 min, step 404: +0.43 ± 0.72 points over the start
+  8.1 min, step 462: +0.23 ± 0.71 points over the start
+  9.1 min, step 522: +0.90 ± 0.71 points over the start
+ 10.1 min, step 580: +0.99 ± 0.71 points over the start
+ 11.1 min, step 638: -0.01 ± 0.72 points over the start
+ 12.1 min, step 697: +0.75 ± 0.71 points over the start
+ 13.1 min, step 756: +0.80 ± 0.72 points over the start
+ 14.2 min, step 815: +0.72 ± 0.71 points over the start
+ 15.2 min, step 873: +0.89 ± 0.71 points over the start
+ 16.2 min, step 931: +0.99 ± 0.72 points over the start
+ 17.2 min, step 989: +0.96 ± 0.72 points over the start
+ 18.2 min, step 1047: +0.89 ± 0.71 points over the start
+ 19.2 min, step 1105: +1.08 ± 0.72 points over the start
+ 20.2 min, step 1163: +1.06 ± 0.71 points over the start
+ 21.2 min, step 1221: +0.60 ± 0.72 points over the start
+ 22.2 min, step 1280: +0.89 ± 0.71 points over the start
+ 23.2 min, step 1339: +0.90 ± 0.72 points over the start
+ 24.2 min, step 1398: +1.04 ± 0.73 points over the start
+ 25.2 min, step 1457: +0.85 ± 0.71 points over the start
+ 26.2 min, step 1515: +1.35 ± 0.72 points over the start
+ 27.3 min, step 1573: +1.12 ± 0.71 points over the start
+ 28.3 min, step 1631: +1.08 ± 0.72 points over the start
+ 29.3 min, step 1690: +0.97 ± 0.72 points over the start
+END, step 1732, on new dice: +1.21 ± 0.28 points over the start
+  W_SAFE             261.20 ->   230.78
+  W_SAFE_ALONE         0.74 ->     0.85
+  W_DANGER            19.92 ->    16.65
+  W_COMPANY           44.18 ->    48.65
+  W_CATCH              0.96 ->     0.93
+  W_RISK               4.17 ->     0.26
+  W_CAPTIVE          238.08 ->   228.63
+  W_SHOT_RISK         19.77 ->    14.20
+  W_DIE              133.19 ->    80.45
+  W_CAN_WIN          217.29 ->   529.41
+  W_SOLDIER           26.69 ->    35.57
+  W_HOSTAGE            0.44 ->     0.29
+  W_GF_HOSTAGE         0.01 ->     0.29
+  W_SHOT               9.54 ->    13.63
+  W_EXPOSED            7.21 ->     7.72
+  W_EXPOSED_SHOTS      3.49 ->     6.17
+  W_KILL_GF           48.82 ->    41.64
+  W_KILL_SOLDIER      76.81 ->   100.58
+  W_SETUP              0.73 ->     0.45
+  W_WALL               0.00 ->    16.42
+  W_MY_PATH            0.00 ->   -25.41
+  W_ISOLATE            0.00 ->    11.29
+  W_AMBUSH             0.00 ->    15.65
+  W_SAFE_slope         0.00 ->    50.09
+  W_SAFE_ALONE_slope     0.00 ->    -0.12
+  W_DANGER_slope       0.00 ->    -1.43
+  W_COMPANY_slope      0.00 ->    -9.00
+  W_CATCH_slope        0.00 ->    -0.09
+  W_RISK_slope         0.00 ->    -4.44
+  W_CAPTIVE_slope      0.00 ->   -68.32
+  W_SHOT_RISK_slope     0.00 ->   -21.16
+  W_DIE_slope          0.00 ->   -17.43
+  W_CAN_WIN_slope      0.00 ->    37.84
+  W_SOLDIER_slope      0.00 ->    12.58
+  W_HOSTAGE_slope      0.00 ->    -2.71
+  W_GF_HOSTAGE_slope     0.00 ->     9.63
+  W_SHOT_slope         0.00 ->     9.81
+  W_EXPOSED_slope      0.00 ->     0.75
+  W_EXPOSED_SHOTS_slope     0.00 ->     0.14
+  W_KILL_GF_slope      0.00 ->    33.63
+  W_KILL_SOLDIER_slope     0.00 ->   -19.19
+  W_SETUP_slope        0.00 ->    -0.08
+  W_WALL_slope         0.00 ->    67.47
+  W_MY_PATH_slope      0.00 ->   -14.02
+  W_ISOLATE_slope      0.00 ->    -3.14
+  W_AMBUSH_slope       0.00 ->   -23.46
