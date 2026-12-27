@@ -121,15 +121,10 @@ int mc_candidates(const State* s, int h, int top, uint64_t seed, State* out, int
 // all of them. wins: 4 per position; a draw counts 1/4 for each. turns: turns started after
 // each position, all games together.
 void mc_run(const State* starts, int k, int h, uint64_t seed, int64_t from, int n, double* wins, int64_t* turns) {
-    static thread_local Play buf[MAX_PLAYS];
     for (int c = 0; c < k; c++)
         for (int64_t i = from; i < from + n; i++) {
-            Rng q{seed + uint64_t(i) * 0xA0761D6478BD642Full};
-            q.next();
-            State t = starts[c];
-            int throws = 0, m;
-            while (chance(t, q, throws, 3000, buf, m, turns + c)) t = buf[best_by_score(t, buf, m, h, q)].result;
-            for (int p = 0; p < 4; p++) wins[4 * c + p] += t.winner < 4 ? t.winner == p : 0.25;
+            const int winner = simulate(starts[c], Luck{seed + uint64_t(i) * 0xA0761D6478BD642Full}, h, 3000, turns + c);
+            for (int p = 0; p < 4; p++) wins[4 * c + p] += worth(winner, p);
         }
 }
 

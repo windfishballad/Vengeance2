@@ -283,12 +283,12 @@ int best_by_score(const State& s, const Play* pl, int n, int h, Rng& r) {
 
 // Plays chance events up to the next throw with a real choice. false: game over or limit.
 // turns, if given: counts the turns started.
-bool chance(State& s, Rng& r, int& throws, int limit, Play* pl, int& n, int64_t* turns = nullptr) {
+bool chance(State& s, Rng& dice, Rng& shots, int& throws, int limit, Play* pl, int& n, int64_t* turns = nullptr) {
     for (;;) {
         if (s.phase == OVER) return false;
-        if (s.phase == SHOT) { shoot(s, r.below(14), nullptr); continue; }
+        if (s.phase == SHOT) { shoot(s, shots.below(14), nullptr); continue; }
         if (throws >= limit) return false;
-        int a = 1 + r.below(6), b = 1 + r.below(6);
+        int a = 1 + dice.below(6), b = 1 + dice.below(6);
         if (turns) *turns += s.phase == THROW2;
         throw_dice(s, a, b);
         throws++;
@@ -298,10 +298,27 @@ bool chance(State& s, Rng& r, int& throws, int limit, Play* pl, int& n, int64_t*
     }
 }
 
+// The luck of a simulated game. To compare plays, each is tried with the same luck: the dice, the
+// shots and the choices between equal plays have their own sequences, so that one more shot or tie
+// in one of the games doesn't change the dice of the rest of it.
+struct Luck {
+    Rng dice, shots, ties;
+    explicit Luck(uint64_t seed) { Rng r{seed}; dice.x = r.next(); shots.x = r.next(); ties.x = r.next(); }
+};
+
+// A simulated game from t, h playing the four seats, at most `limit` throws. Returns State.winner.
+int simulate(State t, Luck q, int h, int limit, int64_t* turns = nullptr) {
+    thread_local Play buf[MAX_PLAYS];
+    int throws = 0, m;
+    while (chance(t, q.dice, q.shots, throws, limit, buf, m, turns)) t = buf[best_by_score(t, buf, m, h, q.ties)].result;
+    return t.winner;
+}
+
+double worth(int winner, int me) { return winner == me ? 1 : winner < 4 ? 0 : 0.25; }
+
 thread_local int64_t rollouts_played = 0;
 
 int best_by_rollouts(const State& s, const Play* pl, int n, Player p, int limit, Rng& r) {
-    thread_local Play buf[MAX_PLAYS];
     // Only the p.candidates plays which the heuristic likes best are simulated.
     double score[MAX_PLAYS];
     int order[MAX_PLAYS];
@@ -324,14 +341,8 @@ int best_by_rollouts(const State& s, const Play* pl, int n, Player p, int limit,
         double sum = 0;
         for (int k = 1; k <= p.rollouts; k++) {
             for (int c = 0; c < 2; c++) {
-                Rng q{luck + uint64_t(k) * 0xA0761D6478BD642Full};
-                q.next();
-                State t = pl[c ? rival : kept].result;
                 rollouts_played++;
-                int throws = 0, m;
-                while (chance(t, q, throws, limit, buf, m))
-                    t = buf[best_by_score(t, buf, m, p.heuristic, q)].result;
-                double x = t.winner == s.player ? 1 : t.winner < 4 ? 0 : 0.25;
+                double x = worth(simulate(pl[c ? rival : kept].result, Luck{luck + uint64_t(k) * 0xA0761D6478BD642Full}, p.heuristic, limit), s.player);
                 sum += c ? x : -x;
             }
             if (sum >= yes) { kept = rival; break; }
@@ -344,15 +355,8 @@ int best_by_rollouts(const State& s, const Play* pl, int n, Player p, int limit,
     int best = order[0];
     for (int c = 0; c < n && c < p.candidates; c++) {
         double x = 0;
-        for (int k = 0; k < p.rollouts; k++) {
-            Rng q{seed + uint64_t(k) * 0xA0761D6478BD642Full};  // same luck for every play
-            q.next();
-            State t = pl[order[c]].result;
-            int throws = 0, m;
-            while (chance(t, q, throws, limit, buf, m))
-                t = buf[best_by_score(t, buf, m, p.heuristic, q)].result;
-            x += t.winner == s.player ? 1 : t.winner < 4 ? 0 : 0.25;
-        }
+        for (int k = 0; k < p.rollouts; k++)        // same luck for every play
+            x += worth(simulate(pl[order[c]].result, Luck{seed + uint64_t(k) * 0xA0761D6478BD642Full}, p.heuristic, limit), s.player);
         if (x > top) { top = x; best = order[c]; }  // equal: the heuristic's preference
     }
     return best;
@@ -400,7 +404,7 @@ static int one_game(const Player* seats, uint64_t seed, int limit, int rollout_l
     State s;
     init(s, o);
     int throws = 0, n;
-    while (chance(s, luck, throws, limit, pl, n)) {
+    while (chance(s, luck, luck, throws, limit, pl, n)) {
         Player p = seats[s.player];
         int c = p.rollouts ? best_by_rollouts(s, pl, n, p, rollout_limit, choice)
                            : best_by_score(s, pl, n, p.heuristic, choice);
@@ -434,7 +438,7 @@ int a_match(Player a, Player b, int n_a, uint64_t seed, int limit, int rollout_l
 // (result of the second - result of the first, same luck), then the sum over `rollouts`
 // other games. Returns the number of rows written (at most max_rows).
 int a_probe(int h, uint64_t seed, int every, int rollouts, int max_rows, double* out) {
-    thread_local Play pl[MAX_PLAYS], buf[MAX_PLAYS];
+    thread_local Play pl[MAX_PLAYS];
     Rng r{seed * 0xD1342543DE82EF95ull};
     r.next();
     int rows = 0;
@@ -444,7 +448,7 @@ int a_probe(int h, uint64_t seed, int every, int rollouts, int max_rows, double*
         State s;
         init(s, o);
         int throws = 0, n;
-        while (rows < max_rows && chance(s, r, throws, 5000, pl, n)) {
+        while (rows < max_rows && chance(s, r, r, throws, 5000, pl, n)) {
             const int me = s.player;
             int best = best_by_score(s, pl, n, h, r), second = -1;
             double top = 0, next = -INFINITY;
@@ -460,13 +464,7 @@ int a_probe(int h, uint64_t seed, int every, int rollouts, int max_rows, double*
                 for (int k = 1; k <= 2 * rollouts; k++) {
                     double v[2];
                     const uint64_t luck = r.next();
-                    for (int c = 0; c < 2; c++) {
-                        Rng q{luck};
-                        State t = pl[c ? second : best].result;
-                        int th = 0, m;
-                        while (chance(t, q, th, 1000, buf, m)) t = buf[best_by_score(t, buf, m, h, q)].result;
-                        v[c] = t.winner == me ? 1 : t.winner < 4 ? 0 : 0.25;
-                    }
+                    for (int c = 0; c < 2; c++) v[c] = worth(simulate(pl[c ? second : best].result, Luck{luck}, h, 1000), me);
                     sum += v[1] - v[0];
                     sq += (v[1] - v[0]) * (v[1] - v[0]);
                     if (k == 50 || k == 200 || k == rollouts) { *row++ = sum; *row++ = sq; }
@@ -484,7 +482,7 @@ int a_probe(int h, uint64_t seed, int every, int rollouts, int max_rows, double*
 // played with h, tries the `top` plays it likes best, all with the same luck. Writes the number
 // of plays, then for each: its score, its wins in `rollouts` games, its wins in as many others.
 void a_probe_top(int h, uint64_t seed, int every, int rollouts, int top, double* out) {
-    thread_local Play pl[MAX_PLAYS], buf[MAX_PLAYS];
+    thread_local Play pl[MAX_PLAYS];
     Rng r{seed * 0xD1342543DE82EF95ull};
     r.next();
     for (;;) {
@@ -493,7 +491,7 @@ void a_probe_top(int h, uint64_t seed, int every, int rollouts, int top, double*
         State s;
         init(s, o);
         int throws = 0, n;
-        while (chance(s, r, throws, 5000, pl, n)) {
+        while (chance(s, r, r, throws, 5000, pl, n)) {
             const int me = s.player;
             int best = best_by_score(s, pl, n, h, r);
             if (pl[best].result.winner == me || r.below(every)) { s = pl[best].result; continue; }
@@ -509,14 +507,8 @@ void a_probe_top(int h, uint64_t seed, int every, int rollouts, int top, double*
             const uint64_t luck = r.next();
             for (int c = 0; c < n && c < top; c++) {
                 double won[2] = {0, 0};
-                for (int k = 0; k < 2 * rollouts; k++) {
-                    Rng q{luck + uint64_t(k) * 0xA0761D6478BD642Full};
-                    q.next();
-                    State t = pl[order[c]].result;
-                    int th = 0, m;
-                    while (chance(t, q, th, 1000, buf, m)) t = buf[best_by_score(t, buf, m, h, q)].result;
-                    won[k >= rollouts] += t.winner == me ? 1 : t.winner < 4 ? 0 : 0.25;
-                }
+                for (int k = 0; k < 2 * rollouts; k++)
+                    won[k >= rollouts] += worth(simulate(pl[order[c]].result, Luck{luck + uint64_t(k) * 0xA0761D6478BD642Full}, h, 1000), me);
                 *out++ = score[order[c]]; *out++ = won[0]; *out++ = won[1];
             }
             return;
@@ -528,7 +520,7 @@ void a_probe_top(int h, uint64_t seed, int every, int rollouts, int top, double*
 // played with the heuristic of a. Writes the simulated games used by a and by b, whether they
 // chose differently, and then the wins of b's play - those of a's in `check` other games.
 void a_compare(Player a, Player b, uint64_t seed, int every, int check, double* out) {
-    thread_local Play pl[MAX_PLAYS], buf[MAX_PLAYS];
+    thread_local Play pl[MAX_PLAYS];
     const int h = a.heuristic;
     Rng r{seed * 0xD1342543DE82EF95ull};
     r.next();
@@ -538,7 +530,7 @@ void a_compare(Player a, Player b, uint64_t seed, int every, int check, double* 
         State s;
         init(s, o);
         int throws = 0, n;
-        while (chance(s, r, throws, 5000, pl, n)) {
+        while (chance(s, r, r, throws, 5000, pl, n)) {
             const int me = s.player;
             int best = best_by_score(s, pl, n, h, r);
             if (pl[best].result.winner == me || r.below(every)) { s = pl[best].result; continue; }
@@ -554,13 +546,7 @@ void a_compare(Player a, Player b, uint64_t seed, int every, int check, double* 
             out[3] = 0;
             for (int k = 0; k < check && out[2]; k++) {
                 const uint64_t luck = r.next();
-                for (int c = 0; c < 2; c++) {
-                    Rng q{luck};
-                    State t = pl[choice[c]].result;
-                    int th = 0, m;
-                    while (chance(t, q, th, 1000, buf, m)) t = buf[best_by_score(t, buf, m, h, q)].result;
-                    out[3] += (c ? 1 : -1) * (t.winner == me ? 1 : t.winner < 4 ? 0 : 0.25);
-                }
+                for (int c = 0; c < 2; c++) out[3] += (c ? 1 : -1) * worth(simulate(pl[choice[c]].result, Luck{luck}, h, 1000), me);
             }
             return;
         }
