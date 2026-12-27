@@ -350,12 +350,14 @@ function tune(q, what) {
 // The estimates arrive all the time; they are shown once the men have finished moving
 const short = n => n < 1e4 ? String(n) : n < 1e6 ? `${(n / 1e3).toFixed(n < 1e5 ? 1 : 0)}k` : `${(n / 1e6).toFixed(2)}M`;
 let better = false, verdict = null;      // better: the analysis AI would have played something else
-const BIG = 0.03;                        // a cost shown in red, and which makes the dog laugh
+// A cost shown in red, and which makes the dog laugh: a tenth of the player's chance before the mistake (after the
+// best play), but at least 1% and at most 2.5%
+const big = v => Math.min(0.025, Math.max(0.01, (v.before ?? 1) / 10));
 // The dog laughs once at each move which costs that much, when the cost has stayed above for a second:
 // the first measures jump about
 let laughed = null, since = 0;
 function mock(v) {
-  if (v?.kind !== "other" || v.cost <= BIG || (v.margin ?? 0) >= v.cost) { since = 0; return; }
+  if (v?.kind !== "other" || v.cost <= big(v) || (v.margin ?? 0) >= v.cost) { since = 0; return; }
   since ||= performance.now();
   if (v.move !== laughed && performance.now() - since > 1000) { laughed = v.move; laugh(); }
 }
@@ -363,7 +365,7 @@ function judge(v) {
   mock(v);
   const now = JSON.stringify(v ?? null); if (now === verdict) return; verdict = now;
   better = !!v && !["only", "best"].includes(v.kind); const e = $("verdict"), c = v?.cost, none = c < 0.0005;
-  e.className = !v || v.kind === "error" ? "hide" : v.kind === "best" || none ? "good" : v.kind === "other" ? (c >= BIG ? "big" : "small") : "";
+  e.className = !v || v.kind === "error" ? "hide" : v.kind === "best" || none ? "good" : v.kind === "other" ? (c > big(v) ? "big" : "small") : "";
   e.textContent = !v ? "" : { only: "The only possible move", best: "✓ Best move played", judging: "Another move was preferred: measuring the cost…", error: "", other: none ? "✓ As good as the best move" : `Suboptimal move, cost ${(100 * c).toFixed(1)}%${v.margin ? ` (±${(100 * v.margin).toFixed(1)})` : ""} winning chances` }[v.kind];
   buttons();
 }

@@ -372,7 +372,7 @@ def test_the_verdict(players):
     for _ in range(300):
         if v["kind"] != "judging": break
         import time; time.sleep(0.01); v = r.verdict()
-    assert v["kind"] == "other" and -1 <= v["cost"] <= 1 and r.best()
+    assert v["kind"] == "other" and -1 <= v["cost"] <= 1 and 0 <= v["before"] <= 1 and r.best()
     a = r.verdict()["move"]; r.last["played"] = bytes(plays[2].result)      # the page laughs once at each move
     while (v := r.verdict())["kind"] == "judging": time.sleep(0.01)
     assert v["move"] != a

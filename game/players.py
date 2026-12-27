@@ -390,7 +390,7 @@ class Judge:
                     if not left or all(thinkers[k].finished or spent[k] > 0.3 for k in key[2:]):
                         margin = sum(t.margin**2 for t in pair)**0.5 if all(t.margin is not None for t in pair) else None
                         with self.lock:
-                            if self.job is seen: self.answer = dict(cost=pair[0].chances[player] - pair[1].chances[player], margin=margin)
+                            if self.job is seen: self.answer = dict(cost=pair[0].chances[player] - pair[1].chances[player], margin=margin, before=pair[0].chances[player])
                     if not left: break
             except Exception as e:
                 traceback.print_exc()
