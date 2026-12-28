@@ -48,7 +48,8 @@ function resize() {
   // As near as possible with the whole board in sight: its near and far edges give, for a distance d,
   // how far up or down (s) the camera may be moved without cutting them off
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), a = THREE.MathUtils.degToRad(tilt), n = new THREE.Vector3(0, Math.cos(a), Math.sin(a)), up = new THREE.Vector3(0, Math.sin(a), -Math.cos(a));
-  const room = d => { let low = -1e9, high = 1e9; for (const z of [-9.75, 9.75]) { const deep = d - z * n.z, v = z * up.z; if (deep * t * camera.aspect < 11) return null; low = Math.max(low, v - t * deep); high = Math.min(high, v + t * deep); } return low <= high ? (low + high) / 2 : null; };
+  const side = innerWidth <= 800 ? 10.15 : 11;                // on a phone, no room for the lamp
+  const room = d => { let low = -1e9, high = 1e9; for (const z of [-9.75, 9.75]) { const deep = d - z * n.z, v = z * up.z; if (deep * t * camera.aspect < side) return null; low = Math.max(low, v - t * deep); high = Math.min(high, v + t * deep); } return low <= high ? (low + high) / 2 : null; };
   let near = 10, far = 200; for (let k = 0; k < 30; k++) { const d = (near + far) / 2; if (room(d) === null) near = d; else far = d; }
   const target = up.multiplyScalar(room(far)); camera.position.copy(target).addScaledVector(n, far); camera.lookAt(target); camera.updateProjectionMatrix(); drawn = -1e9;
 }
@@ -192,6 +193,8 @@ async function play(step) {
     const m = dropped; dropped = null; await carry(step, m);
     tell(step); await settle(step.state); light([], "#fff", 0); return;
   }
+  // A man put somewhere by hand: he stays under the hand, not another of his family
+  if (step.kind === "put") { const m = dropped; dropped = null; if (m) { seat(m, step.to); closeUp(); } await settle(step.state, 220); click(); return; }
   tell(step); if (step.state) await settle(step.state);
 }
 
@@ -249,16 +252,19 @@ function say(text, bad = false) { $("say").textContent = text[0].toUpperCase() +
 const PIPS = { 1: "4", 2: "08", 3: "048", 4: "0268", 5: "02468", 6: "023568" };
 function show() {
   const s = view.state, me = FAMILIES[s.player];
+  document.body.classList.toggle("real", !!view.real);
   view.order.forEach(p => {
     const e = $("players").children[view.order.indexOf(p)], f = FAMILIES[p]; e.style.setProperty("--c", f.css); e.classList.toggle("on", p === s.player && view.phase !== "over");
     e.querySelector("b").textContent = f.name; pickers[p].set(view.seats[p]); e.dataset.player = p; const slot = e.querySelector(".slot"); if (slot.firstChild !== pickers[p].element) slot.replaceChildren(pickers[p].element);
     const g = s.gf[p]; e.querySelector(".info").textContent = `${8 - s.dead[p]} soldiers · ` + (g === BASE ? "godfather in base" : s.phase === 4 && s.winner === p ? "godfather home" : `godfather ${(7 * p + 3 - g + 28) % 28 || 28} from home`);
   });
   const showing = view.phase === "play" ? view.dice : []; $("dice").replaceChildren(...showing.map((v, k) => { const d = document.createElement("div"); d.className = "die" + (view.used.includes(k) ? " used" : ""); d.title = v; for (let i = 0; i < 9; i++) { const x = document.createElement("s"); if (PIPS[v].includes(i)) x.className = "p"; d.append(x); } return d; }));
-  if (view.phase === "play" && !review) showDice(view.dice, view.used);
+  if (view.real && !review) poseDice(showing);
+  if ((view.phase === "play" || view.real) && !review) showDice(showing, view.used);
   const over = view.phase === "over"; $("end").classList.toggle("hide", !over);
   if (over) { const w = s.winner, f = FAMILIES[w]; $("end").style.setProperty("--c", f?.css ?? "#ddd"); $("end").firstElementChild.textContent = f ? `${f.name} wins!` : "A draw"; }
   if (over) say("The game is over.");
+  else if (view.real) sayReal(me, s);
   else if (!view.human) say(paused ? "Paused." : `${me.name} is playing.`);
   else if (view.phase === "throw") say(`${me.name}, throw ${s.phase === 1 ? "one more die: it was a double" : "the dice"}.`);
   else if (view.phase === "shoot") say(`${me.name}, you have ${s.shots} shot${s.shots > 1 ? "s" : ""}.`);
@@ -267,16 +273,59 @@ function show() {
   else say(view.undo ? "Now move with the other die." : `${me.name}, move a man.`);
   buttons(); hints();
 }
+// ---------------------------------------------------------------- a game on a real board
+// The men are put anywhere, or moved by the rules; the turn, the dice and the wheel are given
+const free = () => !!view?.real && $("free").checked;
+let picked = [0, 0], plan = null;
+function sayReal(me, s) {
+  if (free()) say(view.phase === "play" ? `${me.name} to move.` : `Put the men in place, then choose the turn and the ${view.phase === "shoot" ? "shots" : "dice"}.`);
+  else if (view.phase === "throw") say(`${me.name}: which ${s.phase === 1 ? "extra die" : "dice"}?`);
+  else if (view.phase === "shoot") say(`${me.name} shoots: click one of the two squares hit.`);
+  else if (view.complete === 1) say(view.done ? "Validate, or undo." : "No man can move: validate to go on.");
+  else say(view.done ? "Now the other die." : `${me.name}: move a man, or play the best move.`);
+}
+function turn(more) {
+  const s = view.state, now = { player: s.player, phase: "throw", one: s.phase === 1 || s.phase === 2 && !s.d2, shots: s.shots || 1, extra: !!s.extra, order: view.order };
+  return act("turn", { ...now, ...more });
+}
+function realPanel(on) {
+  $("real").classList.toggle("hide", !view?.real); if (!view?.real) return;
+  const s = view.state, over = view.phase === "over", one = s.phase === 1 || s.phase === 2 && !s.d2, off = !on || over || view.done > 0;
+  $("turns").replaceChildren(...view.order.map(p => { const b = document.createElement("button"); b.textContent = FAMILIES[p].name.split(" ")[0]; b.style.setProperty("--c", FAMILIES[p].css); b.classList.toggle("on", p === s.player && !over); b.disabled = off; b.onclick = () => turn({ player: p, one: false }); return b; }));
+  const k = view.order.indexOf(0), from = [...view.order.slice(k), ...view.order.slice(0, k)]; $("order").value = from.join(); $("order").disabled = off;
+  for (const b of $("phases").children) { b.disabled = off; b.classList.toggle("on", !over && b.dataset.phase === (view.phase === "shoot" ? "shoot" : one ? "one" : "two")); }
+  picked = view.phase === "play" ? [...view.dice, 0].slice(0, 2) : view.phase === "throw" ? picked : [0, 0];
+  for (const line of document.querySelectorAll("#real [data-die]")) { const d = +line.dataset.die; line.classList.toggle("hide", view.phase === "shoot" || over || one && d === 1); for (const b of line.lastElementChild.children) { b.disabled = off; b.classList.toggle("on", picked[d] === +b.textContent); } }
+  $("shots").classList.toggle("hide", view.phase !== "shoot"); for (const b of document.querySelectorAll("[data-shots]")) { b.disabled = off; b.classList.toggle("on", s.shots === +b.dataset.shots); } $("extra").checked = !!s.extra; $("extra").disabled = off;
+  $("follow").classList.toggle("hide", view.phase !== "play"); $("follow").disabled = !on || !ready(); $("reset").disabled = !on || view.done > 0; $("return").classList.toggle("hide", !view.left); $("return").disabled = !on;
+  const man = m => `${m.gf ? "godfather" : "soldier"} from ${m.origin === BASE ? "the base" : m.origin} to ${m.to}`;
+  $("plan").textContent = view.phase !== "play" ? "" : ready() ? "Best move: " + (plan.moves.map(man).join(", then ") || "no man can move") : analystPicker?.value.kind === "off" ? "Choose an analysis AI to see the best move." : "Looking for the best move…";
+}
+const ready = () => plan && view?.phase === "play" && plan.position === view.position;
+for (const line of document.querySelectorAll("#real [data-die]")) for (let v = 1; v <= 6; v++) { const b = document.createElement("button"); b.textContent = v; b.setAttribute("aria-label", `Die ${+line.dataset.die + 1}: ${v}`); line.lastElementChild.append(b);
+  // Pressed again, the die is not thrown any more. The dice count once both are chosen
+  b.onclick = () => { const s = view.state, d = +line.dataset.die, one = s.phase === 1 || s.phase === 2 && !s.d2, had = view.phase === "play"; picked[d] = picked[d] === v ? 0 : v; const all = picked.slice(0, one ? 1 : 2); if (all.every(x => x)) turn({ phase: "play", dice: all }); else if (had) turn({ phase: "throw" }); else buttons(); }; }
+for (const o of ["0,1,2,3", "0,1,3,2", "0,2,1,3", "0,2,3,1", "0,3,1,2", "0,3,2,1"]) $("order").append(new Option(o.split(",").map(p => FAMILIES[p].name.split(" ")[0]).join(" → "), o));
+$("order").onchange = e => { const s = view.state; turn({ order: e.target.value.split(",").map(Number), phase: view.phase, dice: view.phase === "play" ? view.dice : [], one: s.phase === 1 || s.phase === 2 && !s.d2 }); };
+$("phases").onclick = e => { const p = e.target.dataset.phase; if (!p) return; picked = [0, 0]; if (p === "shoot") turn({ phase: "shoot", shots: 1, extra: false }); else turn({ phase: "throw", one: p === "one" }); };
+for (const b of document.querySelectorAll("[data-shots]")) b.onclick = () => turn({ phase: "shoot", shots: +b.dataset.shots });
+$("extra").onchange = e => turn({ phase: "shoot", extra: e.target.checked });
+$("free").checked = localStorage.getItem("free") !== "no"; $("free").onchange = e => { localStorage.setItem("free", e.target.checked ? "yes" : "no"); if (view && !busy) show(); };
+$("follow").onclick = () => { if (ready()) act("follow", { position: view.position }); }; $("reset").onclick = () => { picked = [0, 0]; act("reset"); };
+$("return").onclick = async () => { if (busy || review) return; try { await begin(await post("return")); } catch (e) { say(e.message, true); } };
+async function real() { if (review || busy && view) return; try { await begin(await post("real")); } catch (e) { say(e.message, true); } }
+$("over").onclick = real;
 function buttons() {
   $("finish").disabled = !view;
   const h = view?.human && !busy && !review, p = view?.phase, turn = view?.human;
-  $("best").classList.toggle("hide", !better && !review); $("best").textContent = review ? "Back to the game" : "Show best move";
-  $("throw").classList.toggle("hide", turn && p !== "throw"); $("undo").classList.toggle("hide", !turn || p !== "play"); $("validate").classList.toggle("hide", !turn || p !== "play");
-  $("back").parentElement.classList.toggle("hide", !turn || p !== "shoot");
-  $("throw").disabled = !(h && p === "throw"); $("undo").disabled = !(h && view.undo); $("validate").disabled = !(h && view.complete === 1); $("back").disabled = $("fwd").disabled = !(h && p === "shoot");
+  realPanel(h); $("over").parentElement.classList.toggle("hide", !!view?.real); $("over").disabled = busy || !!review || view?.done > 0;
+  $("best").classList.toggle("hide", !better && !review && !ready()); $("best").textContent = review ? view?.real ? "Put the men back" : "Back to the game" : "Show best move";
+  $("throw").classList.toggle("hide", view?.real || turn && p !== "throw"); $("undo").classList.toggle("hide", !turn && !view?.real || p !== "play" && !view?.real); $("validate").classList.toggle("hide", !turn || p !== "play" || free() && !view.done);
+  $("back").parentElement.classList.toggle("hide", !turn || p !== "shoot" || view?.real);
+  $("throw").disabled = !(h && p === "throw"); $("undo").disabled = !((h || view?.real && !busy && !review) && view.undo); $("validate").disabled = !(h && view.complete === 1); $("back").disabled = $("fwd").disabled = !(h && p === "shoot");
 }
 const movesOf = m => (m.place === "base" || m.place.startsWith("sq")) && m.player === view.state.player ? view.moves.filter(x => !!x.gf === m.gf && (x.origin === BASE ? "base" : `sq:${x.origin}`) === m.place) : [];
-function hints() { for (const m of men) { m.halo.visible = !busy && !review && view.human && view.phase === "play" && movesOf(m).length > 0; m.halo.position.set(m.body.position.x, 0.02, m.body.position.z); } }
+function hints() { for (const m of men) { m.halo.visible = !busy && !review && !free() && view.human && view.phase === "play" && movesOf(m).length > 0; m.halo.position.set(m.body.position.x, 0.02, m.body.position.z); } }
 function clearHints() { halos.forEach(h => h.visible = false); light([], "#fff", 0); }
 
 // ---------------------------------------------------------------- mouse
@@ -289,16 +338,25 @@ function pick(list) {
   while (o && !o.userData.man) o = o.parent;
   return (o ?? ray.intersectObjects(list.map(m => m.grip), false)[0]?.object)?.userData.man;
 }
-const manUnder = () => pick(men.filter(m => movesOf(m).length));
+const manUnder = () => pick(free() ? men : men.filter(m => movesOf(m).length));
+// Where a man is let go on a real board: a square, its jail towards the centre, a base, or beside the board
+function placeUnder() {
+  const p = ray.ray.intersectPlane(ground, new THREE.Vector3()); if (!p) return null; const d = Math.hypot(p.x, p.z), i = squareUnder();
+  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > HALF * U) return "dead"; if (i >= 0 && d <= 7.1) return (d < 5.6 ? "host:" : "sq:") + i; return d > 7.1 ? "base" : null;
+}
 let targets = [];
 renderer.domElement.addEventListener("pointerdown", e => {
-  if (e.button || busy || review || !view?.human || view.phase !== "play") return; aim(e); const m = manUnder(); if (!m) return;
-  held = m; targets = movesOf(m); clearHints(); m.halo.visible = false; light(targets.map(x => x.to), "#ffffff", 0.5); renderer.domElement.setPointerCapture(e.pointerId); drag(e);
+  if (e.button || busy || review) return; aim(e);
+  if (view?.real && !free() && view.phase === "shoot") { const s = squareUnder(); if (s >= 0) act("shoot", { wheel: s }); return; }
+  if (!free() && (!view?.human || view.phase !== "play")) return; const m = manUnder(); if (!m) return;
+  if (free() && view.done) { say("Validate this move or undo it first.", true); return; }
+  held = m; held.free = free(); targets = held.free ? [] : movesOf(m); clearHints(); m.halo.visible = false; light(targets.map(x => x.to), "#ffffff", 0.5); renderer.domElement.setPointerCapture(e.pointerId); drag(e);
 });
-function drag(e) { aim(e); const p = ray.ray.intersectPlane(lifted, new THREE.Vector3()); if (p) held.body.position.set(p.x, 0.5, p.z); const s = squareUnder(); squares.forEach((q, i) => { if (q.visible) q.material.opacity = i === s ? 0.8 : 0.5; }); }
-renderer.domElement.addEventListener("pointermove", e => { if (held) return drag(e); if (busy || review || !view?.human) return; aim(e); renderer.domElement.style.cursor = view.phase === "play" && manUnder() ? "grab" : "default"; });
+function drag(e) { aim(e); const p = ray.ray.intersectPlane(lifted, new THREE.Vector3()); if (p) held.body.position.set(p.x, 0.5, p.z); const s = squareUnder(); if (held.free) { const to = placeUnder()?.split(":")[1]; light(to ? [+to] : [], "#ffffff", 0.5); return; } squares.forEach((q, i) => { if (q.visible) q.material.opacity = i === s ? 0.8 : 0.5; }); }
+renderer.domElement.addEventListener("pointermove", e => { if (held) return drag(e); if (busy || review || !view?.human && !free()) return; aim(e); const aiming = view.real && !free() && view.phase === "shoot"; renderer.domElement.style.cursor = (view.phase === "play" || free()) && manUnder() ? "grab" : "default"; if (aiming) { const s = squareUnder(); light(s >= 0 ? [s, (s + 14) % 28] : [], "#ff2a12", 0.45); } });
 function drop(e) {
   if (!held) return; const m = held; held = null; aim(e); light([], "#fff", 0); const s = squareUnder(), move = e.type === "pointerup" && targets.find(x => x.to === s);
+  if (m.free) { const to = e.type === "pointerup" ? placeUnder() : null; if (!to || to === m.place) glide(m, 200, 0.2); else { dropped = m; act("put", { player: m.player, gf: m.gf, from: m.place, to }); } return; }
   if (!move) { glide(m, 200, 0.2).then(hints); return; }
   dropped = m; act("move", { origin: move.origin, to: move.to, gf: move.gf });
 }
@@ -371,13 +429,14 @@ function judge(v) {
 }
 // A turn here is one of each player's. left: turns of a single player before the end, for the analysis AI
 function showLength(left) {
+  const n = left / 4; if (view?.real && left != null && view.phase !== "over") { $("length").textContent = n < 1 ? "Less than one turn left" : `About ${Math.round(n)} turn${Math.round(n) > 1 ? "s" : ""} left`; return; }
   if (!view?.turns) { $("length").textContent = ""; return; }
-  const now = Math.ceil(view.turns / 4), n = left / 4;
+  const now = Math.ceil(view.turns / 4);
   $("length").textContent = view.phase === "over" ? `Game over in ${now} turn${now > 1 ? "s" : ""}` : `Turn ${now}` + (left == null ? "" : n < 1 ? " · less than one turn left" : ` · about ${Math.round(n)} turn${Math.round(n) > 1 ? "s" : ""} left`);
 }
 async function estimates() {
   try {
-    const { estimate: a, analysis, verdict: v } = await post("estimate"); judge(v); const rows = [...$("players").children];
+    const { estimate: a, analysis, verdict: v, best: p } = await post("estimate"); judge(v); if (JSON.stringify(p) !== JSON.stringify(plan)) { plan = p; if (view?.real) buttons(); } const rows = [...$("players").children];
     if (!busy && (analysis === "off" || !view || view.phase === "over")) showLength(null);
     else if (a && view && !busy && a.position === view.position) showLength(a.left);
     if (analysis === "off") { $("thinking").textContent = "Choose an AI to see each player’s chances."; rows.forEach(e => { e.querySelector(".bar").classList.add("hide"); e.querySelector(".chance").textContent = ""; }); }
@@ -408,6 +467,7 @@ async function finish() {
 $("finish").onclick = () => { if (view.phase === "over") finish(); else { $("leave").returnValue = ""; $("leave").showModal(); } };
 $("leave").onclose = () => { if ($("leave").returnValue === "ok") finish(); };
 $("setup").onclose = async () => {
+  if ($("setup").returnValue === "real") { real(); return; }
   if ($("setup").returnValue !== "ok") return; const seats = setup.map(p => p.value); localStorage.setItem("seats", JSON.stringify(seats));
   try { await begin(await post("new", { seats, order: $("shuffle").checked ? null : [0, 1, 2, 3] })); } catch (e) { say(e.message, true); }
 };
@@ -444,6 +504,6 @@ main().catch(e => { console.error(e); say(`Something went wrong: ${e.message}`, 
 
 // For the tests
 window.vengeance = { men, get view() { return view; }, get busy() { return busy; }, squares, act,
-  screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
+  polar, screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
   square(i) { const [x, z] = polar(620, middle(i)); return this.screen(x, 0, z); }, man(m) { const p = m.body.position; return this.screen(p.x, m.gf ? 1.3 : 0.88, p.z); }, movesOf,
   under(x, y, list) { aim({ clientX: x, clientY: y }); return pick(list); }, placeOf };

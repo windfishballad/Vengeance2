@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vengeance à Chicago</title>
 <link rel="icon" href="data:,">
 <style>
@@ -34,7 +34,15 @@
   #dog { position:absolute; left:50%; bottom:0; width:min(300px,45%); transform:translateX(-50%); pointer-events:none; z-index:2 } #dog canvas { display:block; width:100%; image-rendering:pixelated }
   #dog span { display:block; text-align:center; font:34px/1 Impact,"Arial Narrow",sans-serif; color:var(--gold); text-shadow:2px 2px 0 var(--red); opacity:0 } #dog span.on { opacity:1 }
   #end { position:absolute; inset:auto 0 24px; text-align:center; pointer-events:none } #end span { display:inline-block; padding:14px 28px; border-radius:10px; background:rgba(15,11,7,.92); border:2px solid var(--c); font:32px/1.2 Impact,"Arial Narrow",sans-serif; color:var(--c) }
-  @media (max-width:800px) { body { flex-direction:column } #menu { width:auto; height:46%; border-left:0; border-top:1px solid var(--line) } }
+  #real { border:1px solid var(--line); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px; font-size:14px } #real .line { display:grid; grid-template-columns:52px minmax(0,1fr); gap:8px; align-items:center } #real .line > span:first-child { color:var(--dim) }
+  #real button { padding:7px 4px; font-size:13px; min-width:0 } #real button.on { background:var(--gold); border-color:var(--gold); color:#1d1505 } #real .row { gap:5px } #real .turns button { border-bottom:4px solid var(--c) }
+  #real select { font:inherit; font-size:13px; color:var(--ink); background:#2e261c; border:1px solid var(--line); border-radius:6px; padding:5px 6px; min-width:0; width:100% } #plan { font-weight:600; min-height:21px; color:var(--gold) }
+  body.real .player .slot, body.real #pause { display:none }
+  body.real #dice { display:none }
+  /* A phone held upright: the board as wide as the screen, then what is needed most */
+  @media (max-width:800px) { body { flex-direction:column; height:100dvh } #menu { width:auto; flex:1 1 0; min-height:0; border-left:0; border-top:1px solid var(--line); padding:10px 12px calc(12px + env(safe-area-inset-bottom)) } #scene { flex:none; height:min(100vw,56dvh) }
+    h1 { display:none } #say { order:-5 } .dice { order:-4 } #real { order:-3 } #real button { padding:11px 4px; font-size:15px } #real label { padding:4px 0 } input[type=checkbox] { width:20px; height:20px; vertical-align:-4px } #turn-buttons, #shoot-buttons { order:-2 } #players { display:grid; grid-template-columns:1fr 1fr } #analysis { order:1 } #log { order:2; flex:none; height:130px } .options, .last { order:3 }
+    .player b { overflow:hidden; text-overflow:ellipsis } .player { padding:6px 8px; gap:3px 6px } .player .chance { font-size:19px } .pick select, #real select { font-size:16px } dialog .seat { grid-template-columns:14px 90px minmax(0,1fr) } }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
 <main id="scene"><div id="end" class="hide"><span></span></div></main>
@@ -44,8 +52,19 @@
   <div id="players"></div>
   <div id="say" role="status" aria-live="polite">Loading…</div>
   <div class="dice" id="dice"></div>
-  <div class="row"><button id="throw" class="main">Throw the dice</button><button id="undo">Undo</button><button id="validate" class="main">Validate</button></div>
-  <div class="row"><button id="back" class="shoot">⟲ Shoot backward</button><button id="fwd" class="shoot">Shoot forward ⟳</button></div>
+  <div id="real" class="hide">
+    <label><input type="checkbox" id="free" checked> Move the men freely</label>
+    <div class="line"><span>Turn</span><span class="row turns" id="turns"></span></div>
+    <div class="line"><span>Order</span><select id="order" aria-label="Order of play"></select></div>
+    <div class="line"><span>Phase</span><span class="row" id="phases"><button data-phase="two">Two dice</button><button data-phase="one">Extra die</button><button data-phase="shoot">Shots</button></span></div>
+    <div class="line" data-die="0"><span>Die 1</span><span class="row"></span></div>
+    <div class="line" data-die="1"><span>Die 2</span><span class="row"></span></div>
+    <div class="line" id="shots"><span>Shots</span><span class="row"><button data-shots="1">1</button><button data-shots="2">2</button><label style="flex:3"><input type="checkbox" id="extra"> then an extra die</label></span></div>
+    <div id="plan" role="status" aria-live="polite"></div>
+    <div class="row"><button id="follow" class="main">Play the best move</button><button id="reset" title="All the men in their bases">Clear the board</button><button id="return">Back to the game</button></div>
+  </div>
+  <div class="row" id="turn-buttons"><button id="throw" class="main">Throw the dice</button><button id="undo">Undo</button><button id="validate" class="main">Validate</button></div>
+  <div class="row" id="shoot-buttons"><button id="back" class="shoot">⟲ Shoot backward</button><button id="fwd" class="shoot">Shoot forward ⟳</button></div>
   <div id="verdict" class="hide" role="status" aria-live="polite"></div>
   <div class="row"><button id="best" class="hide" title="What the analysis AI would have played">Show best move</button></div>
   <div id="advice" role="status" aria-live="polite"></div>
@@ -55,12 +74,13 @@
     <label for="tilt">View</label><input id="tilt" type="range" min="0" max="60" value="25" title="From above to sideways">
     <span></span><label><input type="checkbox" id="sound" checked> Sound</label>
   </div>
+  <div class="row last"><button id="over" title="Copy the position and the dice of a game on a real board, to have it analysed">Follow a game on a real board</button></div>
   <div class="row last"><button id="pause">Pause the AIs</button><button id="new">New game</button><button id="finish" title="Clears the table and stops the analysis" disabled>End game</button></div>
 </aside>
 <dialog id="setup"><form method="dialog">
   <h1>NEW GAME</h1><div id="seats"></div>
   <label><input type="checkbox" id="shuffle" checked> Draw the order of play at random</label>
-  <div class="row" style="margin-top:18px"><button value="cancel" id="cancel">Cancel</button><button value="ok" class="main">Start</button></div>
+  <div class="row" style="margin-top:18px"><button value="cancel" id="cancel">Cancel</button><button value="real">Real board</button><button value="ok" class="main">Start</button></div>
 </form></dialog>
 <dialog id="leave"><form method="dialog">
   <h1>END THIS GAME?</h1><p>It can't be taken up again.</p>

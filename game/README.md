@@ -20,4 +20,6 @@ Monte Carlo at a decision compares the 3 favourite plays of the heuristic with t
 
 Above the button, the verdict on the play: best, or its cost. Cost = the player's chance after the analyst's play minus his chance after his own, each position being thought about separately by the same AI with the same effort (`Judge`: half of the time limit each, or the full number of simulations each; at most 1/16 of the memory each). With Monte Carlo both get the same luck, and the margin is shown. A play which comes out equal or better is called as good as the best.
 
-Tests: `pytest tests/test_game.py`
+A real board ("Real board", or "Follow a game on a real board" in a new game): the page copies a game played elsewhere. Men are dragged freely, or by the rules; a man put on a square lands as in the game (hostages, deaths), and can be put among the dead or back in base. The turn, the phase, the dice and the position of the wheel are given by hand, and the analysis AI shows the chances and its best move. Undo goes back through everything; the game left aside is kept.
+
+Tests: `pytest tests/test_game.py tests/test_real_board.py`

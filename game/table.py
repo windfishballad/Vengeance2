@@ -117,7 +117,7 @@ class Table:
             else: used.append(next(i for i, d in enumerate(self.dice) if d == k and i not in used))
         return dict(number=self.number, position=self.position, turns=self.turns, state=as_dict(shown), steps=list(steps), seats=self.seats, order=self.order,
                     human=s.phase != veng.OVER and self.seats[s.player]["kind"] == "human", phase=veng_phase(s),
-                    dice=self.dice, used=used, moves=moves, complete=state, undo=len(self.done))
+                    dice=self.dice, used=used, moves=moves, complete=state, undo=len(self.done), done=len(self.done))
 
     def check(self, *phases, human=True):
         if self.s.phase not in phases: raise Refused("not now")
@@ -166,9 +166,9 @@ class Table:
         self.position += 1
         return self.view(steps + [dict(kind="end", events=events(ev)[len(shown):], state=as_dict(self.s))])
 
-    def shoot(self, human=True, backward=False):
+    def shoot(self, human=True, backward=False, wheel=None):
         self.check(veng.SHOT, human=human)
-        who, before, self.wheel = self.s.player, self.s, self.random.randrange(14)
+        who, before, self.wheel = self.s.player, self.s, self.random.randrange(14) if wheel is None else wheel
         self.s, ev = veng.shoot(self.s, self.wheel)
         self.position += 1
         # The arm has two ends: which one stops where is only for show
@@ -187,3 +187,154 @@ class Table:
 
 def veng_phase(s):
     return ["throw", "throw", "play", "shoot", "over"][s.phase]
+
+
+# ---------------------------------------------------------------- a game played on a real board
+def leave(s, sq):
+    """The last man has left the square: the hostage he held is free"""
+    s.owner[sq], s.men[sq] = s.host[sq], 0 if s.host[sq] == veng.NONE else veng.GF if s.host_gf[sq] else 1
+    s.host[sq], s.host_gf[sq] = veng.NONE, 0
+
+
+def bury(s, p):
+    """A godfather is dead: his family starts again with him and three soldiers"""
+    for sq in range(28):
+        if s.host[sq] == p: s.host[sq], s.host_gf[sq] = veng.NONE, 0
+        if s.owner[sq] == p: leave(s, sq)
+    s.gf[p], s.base[p], s.dead[p] = veng.BASE, 3, 5
+
+
+def put(s, p, gf, origin, to):
+    """Takes a man from a place and puts him on another: "base", "dead", "sq:12", "host:12" (hostage). No
+    dice and no turns, but a square keeps to what the rules allow. Returns the position and his place"""
+    t, one = s.copy(), veng.GF if gf else 1
+    if origin == to: return t, to
+    (a, _, i), (b, _, j) = origin.partition(":"), to.partition(":")
+    i, j = int(i or 0), int(j or 0)
+    if a not in ("base", "dead", "sq", "host", "win") or b not in ("base", "dead", "sq", "host") or not (0 <= p < 4 and 0 <= i < 28 and 0 <= j < 28): raise Refused("unknown place")
+    if t.phase == veng.OVER:
+        if t.winner < 4 and a != "win": raise Refused("the game is over: undo, or move the winner first")
+        t.phase, t.winner = veng.THROW2, 255
+    there = {"base": t.gf[p] == veng.BASE if gf else t.base[p] > 0, "dead": not gf and t.dead[p] > 0, "win": gf and s.winner == p,
+             "sq": t.owner[i] == p and (t.men[i] & veng.GF if gf else t.men[i] & 3), "host": t.host[i] == p and t.host_gf[i] == gf}[a]
+    if not there: raise Refused("this man is not there")
+    if a == "sq":
+        t.men[i] -= one
+        if not t.men[i]: leave(t, i)
+    elif a == "host": t.host[i], t.host_gf[i] = veng.NONE, 0
+    elif not gf: getattr(t, a)[p] -= 1
+
+    if b == "base":
+        if gf: t.gf[p] = veng.BASE
+        else: t.base[p] += 1
+    elif b == "dead":
+        if gf: bury(t, p); return t, "base"
+        t.dead[p] += 1
+    else:
+        o, men = t.owner[j], (t.men[j] & 3) + (t.men[j] >> 2)
+        if b == "host" and o not in (p, veng.NONE):
+            if men > 1: raise Refused("only a man alone can hold a hostage")
+            if t.host[j] != veng.NONE: raise Refused("there is already a hostage on this square")
+            t.host[j], t.host_gf[j] = p, gf
+        else:           # as if he landed there
+            b = "sq"
+            if o == p:
+                if men > 2: raise Refused("there are already three men on this square")
+                h, father = t.host[j], t.host_gf[j]
+                t.host[j], t.host_gf[j] = veng.NONE, 0
+                if h != veng.NONE:
+                    if father: bury(t, h)
+                    else: t.dead[h] += 1
+            elif o != veng.NONE:
+                if t.host[j] == p:
+                    father = t.men[j] == veng.GF
+                    if father: bury(t, o)
+                    else: t.dead[o] += 1; leave(t, j)
+                elif t.host[j] != veng.NONE: raise Refused("this square has a hostage who isn’t his")
+                elif men > 1: raise Refused("he would die there: put him beside the board")
+                else: t.host[j], t.host_gf[j], t.men[j] = o, int(t.men[j] == veng.GF), 0
+            t.owner[j] = p; t.men[j] += one
+        if gf: t.gf[p] = j
+    if veng.check(t): raise Refused("this position is not possible")
+    return t, b if b in ("base", "dead") else f"{b}:{j}"
+
+
+class RealTable(Table):
+    """A game played on a real board, followed here for its analysis: the men can be put anywhere, the turn, the
+    dice and the wheel are given, and everything can be taken back"""
+
+    def __init__(self, s=None, order=(0, 1, 2, 3), position=1):
+        super().__init__([dict(kind="human")] * 4, None, order)
+        if s is not None: self.s = s.copy()
+        self.position, self.past = position, []
+
+    def view(self, steps=()): return dict(super().view(steps), real=True, undo=len(self.past), turns=0)
+
+    def keep(self, action):
+        """Does something which can be taken back"""
+        s, before = bytes(self.s), (self.s.copy(), list(self.dice), list(self.done), list(self.order))
+        action()
+        if bytes(self.s) == s and before[1:] == (self.dice, self.done, self.order): return False
+        self.past = self.past[-499:] + [before]
+        return True
+
+    def after(self, action):
+        out = {}
+        self.keep(lambda: out.update(action()))
+        return dict(out, undo=len(self.past))
+
+    def move(self, *a): return self.after(lambda: Table.move(self, *a))
+    def validate(self): return self.after(lambda: Table.validate(self))
+    def throw(self, human=True): raise Refused("choose the dice")
+
+    def shoot(self, human=True, backward=False, wheel=None):
+        if wheel is None or not 0 <= wheel < 28: raise Refused("choose the square hit")
+        return self.after(lambda: Table.shoot(self, wheel=wheel % 14))
+
+    def undo(self):
+        if not self.past: raise Refused("nothing to take back")
+        s, (self.s, self.dice, self.done, self.order) = bytes(self.s), self.past.pop()
+        self.position += bytes(self.s) != s
+        return self.view([dict(kind="undo")])
+
+    def change(self, s, dice, order, steps):
+        def do(): self.position += bytes(s) != bytes(self.s); self.s, self.dice, self.order, self.done = s, dice, order, []
+        self.keep(do)
+        return self.view(steps)
+
+    def whole(self):
+        if self.done: raise Refused("validate this move or undo it first")
+
+    def put(self, p, gf, origin, to):
+        self.whole()
+        s, at = put(self.s, p, gf, origin, to)
+        return self.change(s, self.dice, self.order, [dict(kind="put", player=p, gf=gf, to=at, state=as_dict(s))])
+
+    def turn(self, player, phase, dice=(), one=False, shots=1, extra=False, order=None):
+        """Whose turn it is and what comes next. phase: throw, play (with the dice thrown) or shoot"""
+        self.whole()
+        if self.s.phase == veng.OVER: raise Refused("the game is over: undo, or move the winner first")
+        order, dice, s = list(order or self.order), [int(d) for d in dice], self.s.copy()
+        if sorted(order) != [0, 1, 2, 3] or player not in order: raise Refused("bad order of play")
+        for k in range(4): s.next[order[k]] = order[(k + 1) % 4]
+        s.player, s.d1, s.d2, s.shots, s.extra = player, 0, 0, 0, 0
+        s.phase = veng.THROW1 if one else veng.THROW2
+        if phase == "play":
+            if len(dice) != 2 - bool(one) or not all(1 <= d <= 6 for d in dice): raise Refused("bad dice")
+            s = veng.dice(s, max(dice), 0 if one else min(dice))
+        elif phase == "shoot":
+            if shots not in (1, 2): raise Refused("one or two shots")
+            s.phase, s.shots, s.extra = veng.SHOT, shots, int(bool(extra))
+        elif phase != "throw": raise Refused("unknown phase")
+        return self.change(s, dice if phase == "play" else [], order, [])
+
+    def reset(self):
+        self.whole()
+        s = veng.new_game(self.order)
+        return self.change(s, [], self.order, [dict(kind="reset", state=as_dict(s))])
+
+    def follow(self, moves):
+        """Plays these moves, instead of those already made"""
+        self.check(veng.PLAY)
+        def do(): self.done = [tuple(m) for m in moves]; return self.finish(shown(self.s, self.done))
+        return self.after(do)
