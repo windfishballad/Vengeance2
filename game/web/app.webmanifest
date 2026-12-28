@@ -1,0 +1,2 @@
+{ "name": "Vengeance à Chicago", "short_name": "Vengeance", "start_url": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "background_color": "#0d0a07", "theme_color": "#0d0a07",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }
