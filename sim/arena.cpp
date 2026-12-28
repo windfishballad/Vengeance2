@@ -283,12 +283,20 @@ int best_by_score(const State& s, const Play* pl, int n, int h, Rng& r) {
     return best;
 }
 
+// Players who lost their turn because they can't move, when the turn of `from` has just ended
+int skipped(const State& s, int from) {
+    int k = 0;
+    if (s.phase == THROW2) for (int p = s.next[from]; p != s.player; p = s.next[p]) k++;
+    return k;
+}
+
 // Plays chance events up to the next throw with a real choice. false: game over or limit.
-// turns, if given: counts the turns started.
+// turns, if given: counts the turns started, those of the skipped players included.
 template <class L> bool chance(State& s, L& luck, int& throws, int limit, Play* pl, int& n, int64_t* turns = nullptr) {
     for (;;) {
         if (s.phase == OVER) return false;
-        if (s.phase == SHOT) { shoot(s, luck.wheel(), nullptr); continue; }
+        const int who = s.player;
+        if (s.phase == SHOT) { shoot(s, luck.wheel(), nullptr); if (turns) *turns += skipped(s, who); continue; }
         if (throws >= limit) return false;
         const bool two = s.phase == THROW2;
         const int d = two ? luck.two_dice() : luck.one_die();
@@ -298,6 +306,7 @@ template <class L> bool chance(State& s, L& luck, int& throws, int limit, Play* 
         n = list_plays(s, pl);
         if (n > 1) return true;
         s = pl[0].result;
+        if (turns) *turns += skipped(s, who);
     }
 }
 
@@ -307,7 +316,11 @@ template <class L> bool chance(State& s, L& luck, int& throws, int limit, Play* 
 int simulate(State t, Luck q, int h, int limit, int64_t* turns = nullptr) {
     thread_local Play buf[MAX_PLAYS];
     int throws = 0, m;
-    while (chance(t, q, throws, limit, buf, m, turns)) t = buf[best_by_score(t, buf, m, h, q.ties)].result;
+    while (chance(t, q, throws, limit, buf, m, turns)) {
+        const int who = t.player;
+        t = buf[best_by_score(t, buf, m, h, q.ties)].result;
+        if (turns) *turns += skipped(t, who);
+    }
     return t.winner;
 }
 

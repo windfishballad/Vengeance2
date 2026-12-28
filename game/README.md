@@ -22,4 +22,6 @@ Above the button, the verdict on the play: best, or its cost. Cost = the player'
 
 A real board ("Real board", or "Follow a game on a real board" in a new game): the page copies a game played elsewhere. Men are dragged freely, or by the rules; a man put on a square lands as in the game (hostages, deaths), and can be put among the dead or back in base. The turn, the phase, the dice and the position of the wheel are given by hand, and the analysis AI shows the chances and its best move. Undo goes back through everything; the game left aside is kept.
 
+Turns count one for each player, those who can't move and are skipped included. Networks trained before 2026-12-28 learnt the length without the skipped ones.
+
 Tests: `pytest tests/test_game.py tests/test_real_board.py`

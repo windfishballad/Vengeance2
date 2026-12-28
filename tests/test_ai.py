@@ -166,14 +166,17 @@ def test_games_report_turns_and_results():
     for _ in range(3000):
         live = g.n > 0
         a = np.where(live, (r.random(n) * np.maximum(g.n, 1)).astype(np.int32), -1); who = g.who.copy()
+        waits = g.obs[:, 140:160].reshape(n, 4, 5)[:, :, 4].copy()   # by seat from the player: when he plays
         g.step(a)
         total[live] += g.turns[live].sum(-1)
         assert (g.turns[live] >= 0).all()
         nxt = live & (g.n > 0) & (g.over == 0)
+        for i in np.flatnonzero(nxt):                      # the turns say who plays, even when players are skipped
+            assert g.turns[i].sum() % 4 == waits[i, (int(g.who[i]) - int(who[i])) % 4]
         same = nxt & (g.turns.sum(-1) == 0)
         assert (g.who[same] == who[same]).all()            # no turn ended: the same player decides
         for i in np.flatnonzero(live & (g.over > 0)):
-            ended += 1; assert g.winner[i] <= 4 and g.n[i] == 0 and total[i] <= g.length[i] + 1
+            ended += 1; assert g.winner[i] <= 4 and g.n[i] == 0
     assert ended > 10
 
 

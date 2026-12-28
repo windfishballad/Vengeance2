@@ -1,6 +1,6 @@
 # Clean start: training the networks again from scratch
 
-Written on 2026-12-27. **Nothing here runs until the author says so.**
+Written on 2026-12-27. The author gave the go for 2026-12-28.
 
 ## Why
 
@@ -21,7 +21,7 @@ Written on 2026-12-27. **Nothing here runs until the author says so.**
 2. The graphics card and at least 4 processor threads must be free. A tmux session restarts a paused program at once:
    stop a run with Ctrl-C just after a save, never with a pause.
 
-## 1. Code to write first (not done yet; about 7 lines each, with tests)
+## 1. Code to write first (done on 2026-12-28, with tests)
 
 | Change | Why |
 |---|---|

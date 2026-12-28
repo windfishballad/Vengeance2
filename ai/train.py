@@ -57,13 +57,14 @@ def main():
     ap.add_argument("--lam", type=float, default=0.95)
     ap.add_argument("--entropy", type=float, default=0.01)
     ap.add_argument("--clip", type=float, default=0.2)
+    ap.add_argument("--stop-kl", type=float, default=0.03, help="no more passes once the policy has moved by this much in one")
     ap.add_argument("--chance", type=float, default=0.25, help="positions before dice or wheel, per decision")
     ap.add_argument("--width", type=int, default=128)
     ap.add_argument("--layers", type=int, default=4)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--eval-minutes", type=float, default=5)
-    ap.add_argument("--opponents", default="random,naive2,careful_slopes")
+    ap.add_argument("--opponents", default="random,naive2,careful_slopes,careful_tree")
     ap.add_argument("--resume")
     o = ap.parse_args()
 
@@ -97,7 +98,8 @@ def main():
     start, tested, kept, it, recent = time.time(), 0.0, 0.0, 0, []
 
     def save():
-        torch.save(dict(net=net.state_dict(), opt=opt.state_dict(), config=net.config, decisions=decisions), run / "new.pt")
+        # skipped: the turns of the players who can't move count in the length (not in the networks before 2026-12-28)
+        torch.save(dict(net=net.state_dict(), opt=opt.state_dict(), config=net.config, decisions=decisions, skipped=True), run / "new.pt")
         (run / "new.pt").replace(run / "last.pt")
 
     def test():
@@ -146,7 +148,7 @@ def main():
         chance = (aw.flatten() != 255).nonzero()[:, 0]
         v_old = seen_by(d["v"][:T], d["who"]).flatten(0, 1)
         explained = 1 - (goal - v_old).var() / goal.var().clamp(min=1e-9)
-        M, stats, stop = T * N, [], False
+        M, stats, moved = T * N, [], []
         for epoch in range(o.epochs):
             order = torch.randperm(M, device="cuda")
             extra = chance[torch.randint(len(chance), (int(M * o.chance),), device="cuda")]
@@ -168,19 +170,22 @@ def main():
                 norm = torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
                 opt.step()
                 kl = ((ratio - 1) - (logp - f["logp"][i])).mean()
-                stats.append(torch.stack([loss_p, loss_v, ent, loss_l, kl, norm]).detach())
-            if torch.stack(stats[-k:])[:, 4].mean() > 0.03: break
+                clipped = ((ratio - 1).abs() > o.clip).float().mean()
+                stats.append(torch.stack([loss_p, loss_v, ent, loss_l, kl, norm, clipped, net.raw]).detach())
+            moved.append(torch.stack(stats[-k:])[:, 4].mean().item())
+            if moved[-1] > o.stop_kl: break
         decisions += M
-        lp, lv, ent, ll, kl, norm = torch.stack(stats).mean(0).tolist()
+        lp, lv, ent, ll, kl, norm, clipped, _ = torch.stack(stats).mean(0).tolist()
+        raw = torch.stack(stats)[:, 7].max().item()
         if not np.isfinite(lp + lv + ll): say("not finite: stopped"); break
         recent = (recent + lengths)[-2000:]
         minutes = (time.time() - start) / 60
         row = dict(minutes=minutes, it=it, decisions=decisions, games=len(lengths), length=float(np.mean(recent)) if recent else None,
-                   entropy=ent, value=lv, turns=ll, kl=kl, norm=norm, sec_play=played, sec_all=time.time() - clock, explained=explained.item(), adv=spread.item(), epochs=epoch + 1, lr=opt.param_groups[0]["lr"])
+                   entropy=ent, policy=lp, clipped=clipped, kls=moved, raw=raw, value=lv, turns=ll, kl=kl, norm=norm, sec_play=played, sec_all=time.time() - clock, explained=explained.item(), adv=spread.item(), epochs=epoch + 1, lr=opt.param_groups[0]["lr"])
         with open(run / "log.jsonl", "a") as h: h.write(json.dumps(row) + "\n")
         if it % 20 == 1:
             say(f"{minutes:6.1f} min, {decisions / 1e6:7.1f}M decisions, {len(lengths):5} games ended, {np.mean(recent) if recent else 0:6.0f} throws each, "
-                f"entropy {ent:.3f}, value loss {lv:.4f}, explained {explained.item():.2f}, kl {kl:.4f}, epochs {epoch + 1}, lr {opt.param_groups[0]['lr']:.1e}, {time.time() - clock:.1f} s ({played:.1f} playing)")
+                f"entropy {ent:.3f}, value loss {lv:.4f}, explained {explained.item():.2f}, policy loss {lp:.4f}, clipped {100 * clipped:.0f}%, kl {' then '.join(f'{x:.4f}' for x in moved)}, largest score {raw:.1f}, lr {opt.param_groups[0]['lr']:.1e}, {time.time() - clock:.1f} s ({played:.1f} playing)")
         if minutes - tested >= o.eval_minutes:
             save(); test(); tested = minutes
             if minutes >= kept + o.keep_minutes:

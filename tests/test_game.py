@@ -199,11 +199,40 @@ def test_monte_carlo_agrees_with_plain_games(players):
             t.step(); assert veng.legal_plays(s)[t.play].result.winner == s.player and t.chances[s.player] == 1; t.close()
 
 
+def one_stuck():
+    """Family 1 has only its godfather, alone on the track: it always loses its turn. Family 0 has one soldier and its godfather"""
+    s = veng.new_game([0, 1, 2, 3])
+    for p, soldiers, sq in ((0, 1, 12), (1, 0, 20)): s.base[p], s.dead[p], s.gf[p], s.owner[sq], s.men[sq] = 0, 8 - soldiers, sq, p, veng.GF + soldiers
+    assert veng.check(s) == 0 and not veng.lib.v_movable(s, 1) and veng.lib.v_movable(s, 0)
+    return s
+
+
+def lost(s, who):
+    """Turns skipped after the one of `who`, by the definition"""
+    k, p = 0, s.next[who]
+    while s.phase == veng.THROW2 and p != s.player: k, p = k + 1, s.next[p]
+    return k
+
+
+def test_skipped_turns_count():
+    table, r, skips = T.Table([dict(kind="human")] * 4, None, seed=3), random.Random(4), 0
+    table.s = one_stuck()
+    for _ in range(3000):
+        s, before = table.s, table.turns
+        if s.phase == veng.OVER: break
+        if s.phase == veng.SHOT: table.shoot()
+        elif s.phase == veng.PLAY: table.done = list(map(tuple, ((m.origin, m.steps, m.gf) for m in (lambda p: p.m[:p.n])(r.choice(veng.legal_plays(s)))))); table.finish([])
+        else: table.throw(); assert table.turns == before + (s.phase == veng.THROW2); continue
+        assert table.turns == before + lost(table.s, s.player); skips += table.turns - before
+    assert skips > 5
+
+
 def test_turns_left(players):
     """Monte Carlo counts the turns like the table does, and each network gives its own estimate"""
     from arena import Player
     q = dict(kind="mc", heuristic="naive2", limit=dict(type="sims", value=4000), threads=2)
-    for start in (veng.new_game(), positions(300, 4)[250]):
+    between = next(p.result.copy() for s in positions(300, 4)[250:] for p in veng.legal_plays(s) if p.result.phase == veng.THROW2)   # simulations start between two turns
+    for start in (veng.new_game(), between, one_stuck()):
         t = players.MonteCarlo(q, start, False); t.k, t.active, t.decision = 1, [0], False; t.starts[0] = start
         while t.simulations < 4000: t.step()
         t.close(); r, lengths = random.Random(1), []
@@ -218,12 +247,15 @@ def test_turns_left(players):
     # The network says 40 everywhere: the search adds the turns ended on the way. The same average made here
     # by the definition, on a small tree: a throw, whose outcomes each have one estimate
     throws = [p.result.copy() for s in positions(200, 6) for p in list(veng.legal_plays(s))[:1] if p.result.phase == veng.THROW2]
-    for s in throws[::15]:
+    skips, alone = 0, one_stuck()                           # family 0 with only its godfather in base: a double leaves one play
+    leave = alone.gf[0]; alone.owner[leave], alone.men[leave], alone.gf[0], alone.dead[0] = veng.NONE, 0, veng.BASE, 8
+    assert veng.check(alone) == 0
+    for s in throws[::15] + [alone]:
         out = [veng.dice(s, max(a, b), min(a, b)) for a in range(1, 7) for b in range(1, 7)]; want = 0
         for u in out:
             plays = list(veng.legal_plays(u)); w = any(p.result.winner == s.player for p in plays)
             if w: want += 1
-            elif len(plays) == 1: v = plays[0].result; want += 1 if v.phase == veng.OVER else 40 + (v.phase == veng.THROW2)
+            elif len(plays) == 1: v = plays[0].result; want += 1 if v.phase == veng.OVER else 40 + (v.phase == veng.THROW2) + lost(v, s.player); skips += lost(v, s.player)
             else: want += 40
         x = T.lib.solo_new(s, 1e7, 1.5)
         def answer(k):
@@ -232,7 +264,7 @@ def test_turns_left(players):
             T.lib.solo_up(x, 0, *map(d, b.wait()))
         answer(T.lib.solo_down(x, 0, 1)); answer(T.lib.solo_down(x, 0, 21))        # one visit to every outcome
         assert abs(T.lib.solo_left(x) - want / 36) < 1e-3 and T.lib.solo_check(x) == 0; T.lib.solo_free(x)
-    assert len(throws) > 60
+    assert len(throws) > 60 and skips > 0
 
 
 def test_the_analyst_follows_the_table(players):

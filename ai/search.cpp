@@ -44,7 +44,7 @@ int add_node(Tree& t, const State& s, int parent = -1) {
         for (int k = 0; k < x.count; k++)
             if (pl[k].result.winner == s.player) { certain(x, s.player); x.win = k; break; }
     }
-    if (parent >= 0) x.start = t.nodes[parent].start + (s.phase == THROW2 || s.phase == OVER);
+    if (parent >= 0) x.start = t.nodes[parent].start + (s.phase == THROW2 || s.phase == OVER) + skipped(s, t.nodes[parent].s.player);
     x.v0[4] = x.v[4] = x.start + (x.win >= 0);   // a win at once ends this turn
     t.nodes.push_back(x);
     return int(t.nodes.size()) - 1;
@@ -256,7 +256,7 @@ int s_check(const Tree* t, int* nodes, int* depth) {
             if (e.n && (e.child < 0 || !t->nodes[e.child].evaluated)) return 2;
             if (e.child < 0) continue;
             const Node& y = t->nodes[e.child];
-            if (y.start != x.start + (y.s.phase == THROW2 || y.s.phase == OVER) || y.v[4] < y.start) return 5;
+            if (y.start != x.start + (y.s.phase == THROW2 || y.s.phase == OVER) + skipped(y.s, x.s.player) || y.v[4] < y.start) return 5;
             if (y.first >= 0 && y.kind != END) {   // visits: one to evaluate it, then its own
                 int m = 0;
                 for (int j = 0; j < y.count; j++) m += t->edges[y.first + j].n;

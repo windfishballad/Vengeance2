@@ -88,6 +88,11 @@ def as_dict(s):
     return {k: (list(v) if hasattr(v := getattr(s, k), "__len__") else v) for k, _ in State._fields_}
 
 
+def skipped(s, ev):
+    """Turns lost by players who can't move. In a draw nobody can, and the game is over"""
+    return 0 if s.phase == veng.OVER else sum(e["type"] == "skipped" for e in events(ev))
+
+
 class Refused(Exception):
     """The message is shown to the player"""
 
@@ -101,7 +106,7 @@ class Table:
         self.order = list(order) if order else self.random.sample(range(4), 4)
         self.s, self.done, self.number, self.position = veng.new_game(self.order), [], 0, 1
         self.dice, self.wheel = [], None        # last throw and last shot, to show them
-        self.turns = 0                          # started so far, one player at a time
+        self.turns = 0                          # started so far, one player at a time; a skipped player's turn counts
 
     # What the page needs
     def view(self, steps=()):
@@ -162,6 +167,7 @@ class Table:
         n = len(self.done)
         shown = [e for k in range(1, n + 1) for e in partial(self.s, self.done[:k])[2]]
         self.s, ev = veng.play(self.s, self.done)
+        self.turns += skipped(self.s, ev)
         self.done = []
         self.position += 1
         return self.view(steps + [dict(kind="end", events=events(ev)[len(shown):], state=as_dict(self.s))])
@@ -170,6 +176,7 @@ class Table:
         self.check(veng.SHOT, human=human)
         who, before, self.wheel = self.s.player, self.s, self.random.randrange(14) if wheel is None else wheel
         self.s, ev = veng.shoot(self.s, self.wheel)
+        self.turns += skipped(self.s, ev)
         self.position += 1
         # The arm has two ends: which one stops where is only for show
         return self.view([dict(kind="shot", player=who, wheel=self.wheel, half=self.random.randrange(2), backward=bool(backward),

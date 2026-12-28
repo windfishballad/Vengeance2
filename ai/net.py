@@ -111,6 +111,7 @@ class Net(nn.Module):
         legal = torch.arange(width, device=n.device) < n[:, None]
         row, col = legal.nonzero(as_tuple=True)
         s = self.scores(u, row, plays[row, col])         # one line for each legal play
+        self.raw = s.detach().abs().max()                # for the log: far from 0, small differences are lost
         out = torch.full((len(n), width), -torch.inf, device=n.device)
         return out.index_put((row, col), s).log_softmax(-1)
 

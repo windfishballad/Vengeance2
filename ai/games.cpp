@@ -77,12 +77,14 @@ void deal(Game& g) {
 }
 
 // Plays dice, wheel, compulsory plays and the heuristics' plays until the network has a real
-// choice (true), or until the game ends or reaches the limit (false). turns: turns started.
+// choice (true), or until the game ends or reaches the limit (false). turns: turns started,
+// those of the skipped players included.
 bool advance(Game& g, int limit, int& turns) {
     for (;;) {
         State& s = g.s;
         if (s.phase == OVER) return false;
-        if (s.phase == SHOT) { shoot(s, g.rng.below(14), nullptr); continue; }
+        const int who = s.player;
+        if (s.phase == SHOT) { shoot(s, g.rng.below(14), nullptr); turns += skipped(s, who); continue; }
         if (limit > 0 && g.throws >= limit) return false;
         turns += s.phase == THROW2;
         int a = 1 + g.rng.below(6), b = 1 + g.rng.below(6);
@@ -96,6 +98,7 @@ bool advance(Game& g, int limit, int& turns) {
             c = best_by_score(s, g.plays, g.n, g.seat[s.player], g.rng);
         }
         s = g.plays[c].result;
+        turns += skipped(s, who);
     }
 }
 
@@ -122,7 +125,8 @@ void g_init(Game* g, int n, uint64_t seed, const uint8_t* seats) {
 // Games lo..hi-1. action: the play chosen (-1 at the very start, or for a game which has
 // stopped). Writes what happened since, then the next decision:
 //   after, after_who   the position just after the play, before any dice or wheel; who 255: none
-//   turns              turns ended from the decision to `after`, then from `after` to the next one
+//   turns              turns ended from the decision to `after`, then from `after` to the next one;
+//                      a player who can't move loses his turn, which counts
 //   over, winner       a game has ended: 1, or 2 at the limit; 0-3, 4 draw
 //   obs, who, n, plays next decision. n = 0: this game has played `games` games and stops
 void g_step(Game* g, const int32_t* action, int lo, int hi, int limit, int games,
@@ -132,19 +136,22 @@ void g_step(Game* g, const int32_t* action, int lo, int hi, int limit, int games
         Game& e = g[i];
         after_who[i] = 255; over[i] = 0; turns[2 * i] = turns[2 * i + 1] = 0;
         const bool stopped = games > 0 && e.played >= games;
+        int ended = 0;
         if (action[i] >= 0) {
+            const int from = e.s.player;
             e.s = e.plays[action[i]].result;
             if (e.s.phase != OVER) {
                 encode(e.s, after + OBS * i);
                 after_who[i] = e.s.player;
             }
-            turns[2 * i] = e.s.phase == THROW2 || e.s.phase == OVER;
+            ended = e.s.phase == THROW2 || e.s.phase == OVER;
+            turns[2 * i] = ended + skipped(e.s, from);
         }
         n[i] = 0;
         if (stopped) continue;
         int t = 0;
         bool choice = advance(e, limit, t);
-        turns[2 * i + 1] = t + (e.s.phase == OVER) - turns[2 * i];
+        turns[2 * i + 1] = t + (e.s.phase == OVER) - ended;
         if (!choice) {
             over[i] = e.s.phase == OVER ? 1 : 2;
             winner[i] = e.s.phase == OVER ? e.s.winner : 4;
