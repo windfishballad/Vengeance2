@@ -40,6 +40,11 @@ def load():
     l.solo_plays.argtypes = [p, i]
     l.solo_left.restype, l.solo_left.argtypes = d, [p]
     l.solo_result.argtypes, l.solo_play.argtypes = [p, p, p, p], [p, i, p]
+    l.flock_new.restype, l.flock_new.argtypes = p, [S, p, i, C.c_uint64, C.c_int64, i]
+    l.flock_free.argtypes, l.flock_begin.argtypes, l.flock_drop.argtypes = [p], [p, i, i], [p, i]
+    l.flock_list.argtypes, l.flock_encode.argtypes = [p, i, i, i, p, p], [p, i, p, i, i, p, p, p, p]
+    l.flock_up.argtypes, l.flock_result.argtypes = [p, i, p, i, i, p, p, p], [p, p, p]
+    l.flock_pairs.restype, l.flock_pairs.argtypes = C.c_int64, [p, i, i, i, p]
     l.a_name.restype = C.c_char_p
     names = []
     while (n := l.a_name(len(names))): names.append(n.decode())

@@ -45,19 +45,20 @@ const struct Cards {
     }
 } CARDS;
 
-// Shuffled decks of N cards, the k-th for the k-th event of a game. The last group used is remembered
+// Shuffled decks of N cards, the k-th for the k-th event of a game. The last ones used are remembered, each in
+// one place given by its numbers: games played side by side come back to the same decks in any order
 template <int N> struct Decks {
-    uint64_t seed = 0, group = ~0ull;
-    std::vector<std::array<uint8_t, N>> decks;
+    struct Deck { uint64_t seed = 0, group = ~0ull, k = 0; std::array<uint8_t, N> cards; };
+    std::vector<Deck> kept{1024};
     const std::array<uint8_t, N>& deck(uint64_t s, uint64_t g, size_t k) {
-        if (s != seed || g != group) { seed = s; group = g; decks.clear(); }
-        while (decks.size() <= k) {
-            Rng r{Rng{seed ^ Rng{group}.next()}.next() + decks.size() * 0xD1342543DE82EF95ull};
+        Deck& d = kept[(k + 97 * g + (s >> 32)) % 1024];
+        if (s != d.seed || g != d.group || k != d.k) {
+            d.seed = s; d.group = g; d.k = k;
+            Rng r{Rng{s ^ Rng{g}.next()}.next() + k * 0xD1342543DE82EF95ull};
             r.next();
-            auto& d = decks.emplace_back();
-            for (int j = 0; j < N; j++) { const int at = r.below(j + 1); d[j] = d[at]; d[at] = uint8_t(j); }
+            for (int j = 0; j < N; j++) { const int at = r.below(j + 1); d.cards[j] = d.cards[at]; d.cards[at] = uint8_t(j); }
         }
-        return decks[k];
+        return d.cards;
     }
 };
 

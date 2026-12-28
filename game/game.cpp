@@ -1,7 +1,8 @@
 // Man-by-man moves for people, the hand-made players, and thinking about one position for as long
-// as wanted: a search tree (solo_) and Monte Carlo (mc_). The rules stay in
+// as wanted: a search tree (solo_), Monte Carlo (mc_), and games played by the network (flock_). The rules stay in
 // sim/engine.cpp: nothing is written twice here, everything goes through legal() and move_man().
 #include "../ai/search.cpp"
+#include <mutex>
 
 namespace {
 
@@ -303,6 +304,155 @@ int solo_check(const Solo* x) {
     int n, d;
     for (int32_t f : x->flying) if (f) return 9;
     return s_check(&x->t, &n, &d);
+}
+
+// ---------------------------------------------------------------- games played to the end by the network alone
+
+}  // extern "C"
+
+// From up to 3 positions, one after each play to compare. Many games side by side; game i of each position has the
+// same luck. All four players draw their plays from the network's probabilities.
+//
+// Short games end first, so the games which are over can't be averaged alone. A game still going on counts for
+// m + v - v0: m the search's chances, v0 the network's average first estimate, v its last estimate in this game.
+// So nothing jumps when games start, and the result replaces it at the end.
+struct Flock {
+    static constexpr int MOST = 3;
+    struct Slot { State s; Luck luck{0, 0}; int which = -1, n = 0, throws = 0; int64_t game = 0, turns = 0; bool seen = false; float v[5]; };
+    struct Result { uint8_t winner = 255; int32_t turns = 0; };      // 255: not over
+    int k; State start[MOST]; int32_t turns0[MOST]; uint64_t seed; int64_t most;
+    std::vector<Slot> slots;
+    std::vector<Result> results[MOST];
+    int64_t begun[MOST] = {}; bool active[MOST];
+    double first[MOST][5] = {}; int64_t firsts[MOST] = {};            // the first estimates
+    std::vector<int> row0[2];                                         // number of the first play of each position in the list
+    std::mutex lock;
+
+    static constexpr int LIMIT = 3000;                                // throws; then a draw, as in mc_run
+    // Dice, wheel and compulsory plays up to a choice (true) or the end of the game
+    static bool on(Slot& g, Play* pl) {
+        for (State& s = g.s;;) {
+            if (s.phase == OVER) return false;
+            const int who = s.player;
+            if (s.phase == SHOT) { shoot(s, g.luck.wheel(), nullptr); g.turns += skipped(s, who); continue; }
+            if (g.throws++ >= LIMIT) return false;
+            if (s.phase == THROW2) {
+                const int d = g.luck.two_dice(), a = 1 + d / 6, b = 1 + d % 6;
+                g.turns++;
+                throw_dice(s, std::max(a, b), std::min(a, b));        // the network has learnt this order
+            } else throw_dice(s, 1 + g.luck.one_die(), 0);
+            g.n = list_plays(s, pl);
+            if (g.n > 1) return true;
+            s = pl[0].result;
+            g.turns += skipped(s, who);
+        }
+    }
+    // The next game goes to the position which has the fewest. false: all have been played
+    bool begin(Slot& g) {
+        std::lock_guard<std::mutex> hold(lock);
+        int c = -1;
+        for (int i = 0; i < k; i++) if (active[i] && begun[i] < most && (c < 0 || begun[i] < begun[c])) c = i;
+        g.which = c; g.n = 0;
+        if (c < 0) return false;
+        g.game = begun[c]++;
+        g.s = start[c]; g.luck = Luck{seed, uint64_t(g.game)}; g.throws = 0; g.turns = turns0[c]; g.seen = false;
+        return true;
+    }
+    void end(const Slot& g) { results[g.which][g.game] = {uint8_t(g.s.phase == OVER ? g.s.winner : NONE), int32_t(g.turns)}; }
+    void go(Slot& g, Play* pl) {
+        while (!on(g, pl)) { end(g); if (!begin(g)) return; }
+    }
+};
+
+extern "C" {
+
+// turns0: turns counted before each position, that of the player who is still playing included.
+// most: games for each position. slots: games side by side, for the two batches together
+Flock* flock_new(const State* starts, const int32_t* turns0, int k, uint64_t seed, int64_t most, int slots) {
+    Flock* x = new Flock;
+    x->k = k; x->seed = seed; x->most = most;
+    for (int i = 0; i < k; i++) { x->start[i] = starts[i]; x->turns0[i] = turns0[i]; x->active[i] = true; x->results[i].resize(most); }
+    x->slots.resize(slots);
+    return x;
+}
+void flock_free(Flock* x) { delete x; }
+void flock_begin(Flock* x, int lo, int hi) {
+    thread_local Play pl[MAX_PLAYS];
+    for (int i = lo; i < hi; i++) if (x->begin(x->slots[i])) x->go(x->slots[i], pl);
+}
+void flock_drop(Flock* x, int c) { x->active[c] = false; }
+
+// The positions of slots from..from+count-1 which wait for the network: their numbers in `index`. Returns how many; *plays: all their plays
+int flock_list(Flock* x, int which, int from, int count, int32_t* index, int* plays) {
+    int m = 0; *plays = 0;
+    x->row0[which].clear();
+    for (int i = from; i < from + count; i++)
+        if (x->slots[i].which >= 0) { index[m++] = i; x->row0[which].push_back(*plays); *plays += x->slots[i].n; }
+    return m;
+}
+void flock_encode(const Flock* x, int which, const int32_t* index, int lo, int hi, uint8_t* obs, int32_t* n, uint8_t* plays, int32_t* row) {
+    thread_local Play pl[MAX_PLAYS];
+    for (int i = lo; i < hi; i++) {
+        const auto& g = x->slots[index[i]];
+        const int at = x->row0[which][i];
+        encode(g.s, obs + OBS * i);
+        n[i] = g.n;
+        list_plays(g.s, pl); encode_plays(g.s, pl, g.n, plays + PLAY_BYTES * at);
+        for (int k = 0; k < g.n; k++) row[at + k] = i;
+    }
+}
+// As in solo_up. Each game plays on up to its next choice, and a new one takes the place of a game which is over
+void flock_up(Flock* x, int which, const int32_t* index, int lo, int hi, const float* value, const float* policy, const float* turns) {
+    thread_local Play pl[MAX_PLAYS];
+    double first[Flock::MOST][5] = {}; int64_t firsts[Flock::MOST] = {};
+    for (int i = lo; i < hi; i++) {
+        auto& g = x->slots[index[i]];
+        for (int r = 0; r < 4; r++) g.v[(g.s.player + r) % 4] = value[4 * i + r];
+        g.v[4] = float(g.turns - 1) + turns[i];      // the turn going on is counted in both
+        if (!g.seen) { g.seen = true; firsts[g.which]++; for (int p = 0; p < 5; p++) first[g.which][p] += g.v[p]; }
+        list_plays(g.s, pl);
+        const float* p = policy + x->row0[which][i];
+        double total = 0; for (int k = 0; k < g.n; k++) total += p[k];
+        double u = g.luck.ties.unit() * total;
+        int k = 0; while (k < g.n - 1 && (u -= p[k]) >= 0) k++;
+        const int who = g.s.player;
+        g.s = pl[k].result;
+        g.turns += skipped(g.s, who);
+        if (!x->active[g.which] && !x->begin(g)) continue;
+        x->go(g, pl);
+    }
+    std::lock_guard<std::mutex> hold(x->lock);
+    for (int c = 0; c < x->k; c++) { x->firsts[c] += firsts[c]; for (int p = 0; p < 5; p++) x->first[c][p] += first[c][p]; }
+}
+// For each position: m, 5 numbers each, the search's chances and turns left. out, 7 each: average over the games
+// begun (four chances, turns), games begun, games over. Not while games are being played
+void flock_result(const Flock* x, const double* m, double* out) {
+    for (int c = 0; c < x->k; c++, m += 5, out += 7) {
+        double sum[5] = {}; int64_t over = 0;
+        for (int64_t i = 0; i < x->begun[c]; i++) {
+            const auto& r = x->results[c][i];
+            if (r.winner == 255) continue;
+            over++; sum[4] += r.turns;
+            for (int p = 0; p < 4; p++) sum[p] += worth(r.winner, p);
+        }
+        for (const auto& g : x->slots) {
+            if (g.which != c) continue;
+            for (int p = 0; p < 5; p++) sum[p] += m[p] + (g.seen ? g.v[p] - x->first[c][p] / double(x->firsts[c]) : 0);
+        }
+        for (int p = 0; p < 5; p++) out[p] = x->begun[c] ? sum[p] / double(x->begun[c]) : m[p];
+        out[5] = double(x->begun[c]); out[6] = double(over);
+    }
+}
+// Games over in both a and b: how many, and the sum of the squares of the difference of `player`'s results
+int64_t flock_pairs(const Flock* x, int a, int b, int player, double* squares) {
+    int64_t n = 0; *squares = 0;
+    for (int64_t i = 0; i < std::min(x->begun[a], x->begun[b]); i++) {
+        const int u = x->results[a][i].winner, v = x->results[b][i].winner;
+        if (u == 255 || v == 255) continue;
+        const double d = worth(u, player) - worth(v, player);
+        n++; *squares += d * d;
+    }
+    return n;
 }
 
 }  // extern "C"

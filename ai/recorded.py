@@ -13,10 +13,10 @@ PER_POSITION = 16       # plays in the list, for each position of the batch; mor
 
 
 class Recorded:
-    def __init__(self, net, most=1024):
+    def __init__(self, net, most=1024, sizes=(16, 64, 256, 512)):
         self.net, self.most, self.lock = net, most, threading.Lock()
         self.pool, self.sizes = torch.cuda.graph_pool_handle(), []
-        for size in sorted({s for s in (16, 64, 256, 512) if s < most} | {most}, reverse=True): self.sizes.insert(0, self.record(size))
+        for size in sorted({s for s in sizes if s < most} | {most}, reverse=True): self.sizes.insert(0, self.record(size))
 
     def compute(self, obs, plays, row):
         """row = len(obs) for the unused plays of the list"""

@@ -227,6 +227,42 @@ def test_skipped_turns_count():
     assert skips > 5
 
 
+def test_games_played_by_the_network(players, monkeypatch):
+    """Results against the definition: with a network which mostly moves the godfathers, so that games are short"""
+    def even(obs, plays, n, turns):
+        turns.fill(30); w = max(1, n.max())
+        p = np.where((plays[:, :w, [2, 5]] == 1).any(-1), 30, 1) * (np.arange(w) < n[:, None]).astype(np.float32)
+        return np.full((len(n), 4), 0.25, np.float32), p / np.maximum(p.sum(-1, keepdims=True), 1)
+    draw = lambda u: (lambda ps: r.choices(ps, [30 if any(m.gf for m in p.m[:p.n]) else 1 for p in ps])[0].result.copy())(list(veng.legal_plays(u)))
+    monkeypatch.setattr(players, "NETWORKS", lambda name: even)
+    monkeypatch.setattr(players.Deep, "MOST", 512); monkeypatch.setattr(players.Deep, "GAMES", 700); monkeypatch.setattr(players.Deep, "SEARCH", 300)
+    r = random.Random(3)
+    ends = [s for s in positions(4000, 9) if min(8 - d for d in s.dead) <= 3]
+    choice = next(s for s in ends[20:] if len(veng.legal_plays(s)) > 2 and all(p.result.phase != veng.OVER for p in veng.legal_plays(s)))
+    shot = next(p.result.copy() for s in ends[40:] for p in veng.legal_plays(s) if p.result.phase == veng.SHOT)
+    for s in (choice, shot, one_stuck()):
+        t = players.Deep(dict(net="x", threads=2), s, False); t.seed = 5
+        while not t.flock: t.step()
+        assert np.allclose(t.chances, t.m[t.best, :4], atol=0.02)       # nothing jumps when the games start
+        while not t.finished: t.step()
+        assert t.games == t.GAMES and abs(sum(t.chances) - 1) < 1e-6
+        after = s if t.play is None else veng.legal_plays(s)[t.play].result
+        wins, lengths, n = np.zeros(4), [], 400; both = 1 / n + 1 / t.games
+        for g in range(n):
+            u, turns = after.copy(), 0 if t.play is None else 1 + lost(after, s.player)
+            while u.phase != veng.OVER:
+                who = u.player
+                if u.phase == veng.SHOT: u = veng.shoot(u, r.randrange(14))[0]; turns += lost(u, who)
+                elif u.phase == veng.PLAY: u = draw(u); turns += lost(u, who)
+                else: turns += u.phase == veng.THROW2; u = veng.dice(u, *sorted((r.randint(1, 6), r.randint(1, 6)), reverse=True)) if u.phase == veng.THROW2 else veng.dice(u, r.randint(1, 6), 0)
+            wins += 0.25 if u.winner == 4 else np.arange(4) == u.winner; lengths.append(turns)
+        mine = (np.array(t.chances) * (t.K + t.games) - t.K * t.m[t.best, :4]) / t.games
+        length = (t.left * (t.K + t.games) - t.K * t.m[t.best, 4]) / t.games
+        assert np.abs(mine - wins / n).max() < 4 * (0.25 * both)**0.5, (mine, wins / n)
+        assert abs(length - np.mean(lengths)) < 4 * np.std(lengths) * both**0.5, (length, np.mean(lengths))
+        t.close()
+
+
 def test_turns_left(players):
     """Monte Carlo counts the turns like the table does, and each network gives its own estimate"""
     from arena import Player

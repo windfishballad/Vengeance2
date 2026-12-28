@@ -276,7 +276,7 @@ function show() {
 // ---------------------------------------------------------------- a game on a real board
 // The men are put anywhere, or moved by the rules; the turn, the dice and the wheel are given
 const free = () => !!view?.real && $("free").checked;
-let picked = [0, 0], plan = null;
+let picked = [0, 0], pickedAt = null, plan = null;       // the dice pressed so far; the position they are for, before the throw
 function sayReal(me, s) {
   if (free()) say(view.phase === "play" ? `${me.name} to move.` : `Put the men in place, then choose the turn and the ${view.phase === "shoot" ? "shots" : "dice"}.`);
   else if (view.phase === "throw") say(`${me.name}: which ${s.phase === 1 ? "extra die" : "dice"}?`);
@@ -294,17 +294,18 @@ function realPanel(on) {
   $("turns").replaceChildren(...view.order.map(p => { const b = document.createElement("button"); b.textContent = FAMILIES[p].name.split(" ")[0]; b.style.setProperty("--c", FAMILIES[p].css); b.classList.toggle("on", p === s.player && !over); b.disabled = off; b.onclick = () => turn({ player: p, one: false }); return b; }));
   const k = view.order.indexOf(0), from = [...view.order.slice(k), ...view.order.slice(0, k)]; $("order").value = from.join(); $("order").disabled = off;
   for (const b of $("phases").children) { b.disabled = off; b.classList.toggle("on", !over && b.dataset.phase === (view.phase === "shoot" ? "shoot" : one ? "one" : "two")); }
-  picked = view.phase === "play" ? [...view.dice, 0].slice(0, 2) : view.phase === "throw" ? picked : [0, 0];
+  // Lit: the dice of this throw, or the first one just pressed. Back to before the dice (undo, another turn...), none is
+  const before = view.phase === "throw" ? view.position : null; picked = view.phase === "play" ? [...view.dice, 0].slice(0, 2) : before !== null && before === pickedAt ? picked : [0, 0]; pickedAt = before;
   for (const line of document.querySelectorAll("#real [data-die]")) { const d = +line.dataset.die; line.classList.toggle("hide", view.phase === "shoot" || over || one && d === 1); for (const b of line.lastElementChild.children) { b.disabled = off; b.classList.toggle("on", picked[d] === +b.textContent); } }
   $("shots").classList.toggle("hide", view.phase !== "shoot"); for (const b of document.querySelectorAll("[data-shots]")) { b.disabled = off; b.classList.toggle("on", s.shots === +b.dataset.shots); } $("extra").checked = !!s.extra; $("extra").disabled = off;
   $("follow").classList.toggle("hide", view.phase !== "play"); $("follow").disabled = !on || !ready(); $("reset").disabled = !on || view.done > 0; $("return").classList.toggle("hide", !view.left); $("return").disabled = !on;
   const man = m => `${m.gf ? "godfather" : "soldier"} from ${m.origin === BASE ? "the base" : m.origin} to ${m.to}`;
-  $("plan").textContent = view.phase !== "play" ? "" : ready() ? "Best move: " + (plan.moves.map(man).join(", then ") || "no man can move") : analystPicker?.value.kind === "off" ? "Choose an analysis AI to see the best move." : "Looking for the best move…";
+  $("plan").textContent = view.phase === "throw" ? (picked.some(x => x) ? "Now the other die." : `Before the ${one ? "extra die" : "dice"}: choose ${one ? "it" : "them"} to see the best move.`) : view.phase !== "play" ? "" : ready() ? "Best move: " + (plan.moves.map(man).join(", then ") || "no man can move") : analystPicker?.value.kind === "off" ? "Choose an analysis AI to see the best move." : "Looking for the best move…";
 }
 const ready = () => plan && view?.phase === "play" && plan.position === view.position;
 for (const line of document.querySelectorAll("#real [data-die]")) for (let v = 1; v <= 6; v++) { const b = document.createElement("button"); b.textContent = v; b.setAttribute("aria-label", `Die ${+line.dataset.die + 1}: ${v}`); line.lastElementChild.append(b);
-  // Pressed again, the die is not thrown any more. The dice count once both are chosen
-  b.onclick = () => { const s = view.state, d = +line.dataset.die, one = s.phase === 1 || s.phase === 2 && !s.d2, had = view.phase === "play"; picked[d] = picked[d] === v ? 0 : v; const all = picked.slice(0, one ? 1 : 2); if (all.every(x => x)) turn({ phase: "play", dice: all }); else if (had) turn({ phase: "throw" }); else buttons(); }; }
+  // The dice count once both are chosen. Then another number changes one die, and the same number again takes the throw back
+  b.onclick = () => { const s = view.state, d = +line.dataset.die, one = s.phase === 1 || s.phase === 2 && !s.d2, had = view.phase === "play"; if (had && picked[d] === v) return turn({ phase: "throw" }); picked[d] = picked[d] === v ? 0 : v; const all = picked.slice(0, one ? 1 : 2); if (all.every(x => x)) turn({ phase: "play", dice: all }); else buttons(); }; }
 for (const o of ["0,1,2,3", "0,1,3,2", "0,2,1,3", "0,2,3,1", "0,3,1,2", "0,3,2,1"]) $("order").append(new Option(o.split(",").map(p => FAMILIES[p].name.split(" ")[0]).join(" → "), o));
 $("order").onchange = e => { const s = view.state; turn({ order: e.target.value.split(",").map(Number), phase: view.phase, dice: view.phase === "play" ? view.dice : [], one: s.phase === 1 || s.phase === 2 && !s.d2 }); };
 $("phases").onclick = e => { const p = e.target.dataset.phase; if (!p) return; picked = [0, 0]; if (p === "shoot") turn({ phase: "shoot", shots: 1, extra: false }); else turn({ phase: "throw", one: p === "one" }); };
@@ -375,7 +376,7 @@ addEventListener("keydown", e => {
 // ---------------------------------------------------------------- choosing and tuning the AIs
 let known = null, pickers = [], analystPicker = null;
 const tidy = n => n.replace(/^net-/, "").replaceAll("_", " ");
-const label = q => ({ off: "Off", human: "Person", analysis: "The analysis AI", net: "Network " + tidy(q.net ?? ""), mcts: `Network ${tidy(q.net ?? "")} + search`, mc: "Monte Carlo, " + tidy(q.heuristic ?? ""), heuristic: "Hand-made, " + tidy(q.heuristic ?? "") })[q.kind];
+const label = q => ({ off: "Off", human: "Person", analysis: "The analysis AI", net: "Network " + tidy(q.net ?? ""), mcts: `Network ${tidy(q.net ?? "")} + search`, deep: `Network ${tidy(q.net ?? "")} + search + games`, mc: "Monte Carlo, " + tidy(q.heuristic ?? ""), heuristic: "Hand-made, " + tidy(q.heuristic ?? "") })[q.kind];
 const defaults = { limit: { type: "time", value: 2 }, threads: 2, memory: 1024 };
 // A list of AIs with a button for its settings. what: "seat" or "analysis"
 function picker(q, what, onchange) {
@@ -385,7 +386,7 @@ function picker(q, what, onchange) {
   const add = (to, x) => { entries.set(key(x), x); to.append(new Option(label(x), key(x))); };
   const group = (title, list) => { const g = document.createElement("optgroup"); g.label = title; list.forEach(x => add(g, x)); select.append(g); };
   if (what === "analysis") add(select, { kind: "off" }); else { add(select, { kind: "human" }); add(select, { kind: "analysis" }); }
-  group("Network alone", known.networks.map(net => ({ kind: "net", net }))); group("Network + search (MCTS)", known.networks.map(net => ({ kind: "mcts", net })));
+  group("Network alone", known.networks.map(net => ({ kind: "net", net }))); group("Network + search (MCTS)", known.networks.map(net => ({ kind: "mcts", net }))); if (what === "analysis") group("Search, then games played to the end", known.networks.map(net => ({ kind: "deep", net })));
   group("Monte Carlo, games played by", known.heuristics.map(heuristic => ({ kind: "mc", heuristic }))); if (what === "seat") group("Hand-made, no simulation", known.heuristics.map(heuristic => ({ kind: "heuristic", heuristic })));
   const refresh = () => { select.value = key(current); select.title = label(current); gear.classList.toggle("hide", !(current.kind === "analysis" ? analystPicker?.value : current)?.limit); };
   const change = x => { current = x; if (x.limit) kept = { limit: x.limit, threads: x.threads, memory: x.memory }; refresh(); if (what === "analysis") for (const k of [...setup, ...pickers]) k.refresh(); onchange?.(x); };
@@ -445,7 +446,7 @@ async function estimates() {
       if (a.error) $("thinking").textContent = "Stopped: " + a.error;
       else {
         rows.forEach(e => put(e, a.chances[+e.dataset.player]));
-        $("thinking").textContent = !a.simulations ? "The network’s first impression" : `${short(a.simulations)} simulations` + (a.margin ? ` · ±${(100 * a.margin).toFixed(1)}` : "") + (a.memory ? ` · ${a.memory < 10 ? a.memory.toFixed(1) : a.memory.toFixed(0)} MB` : "") + (a.stopped === "memory" ? " · memory full" : a.running ? "" : " · finished");
+        $("thinking").textContent = !a.simulations ? "The network’s first impression" : `${short(a.simulations)} simulations` + (a.games ? ` · ${short(a.games)} games` : "") + (a.margin ? ` · ±${(100 * a.margin).toFixed(1)}` : "") + (a.memory ? ` · ${a.memory < 10 ? a.memory.toFixed(1) : a.memory.toFixed(0)} MB` : "") + (a.stopped === "memory" ? " · memory full" : a.running ? "" : " · finished");
       }
     }
   } catch {}

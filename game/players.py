@@ -6,6 +6,7 @@ An AI is described by a dictionary, as the page sends it:
   {"kind": "heuristic", "heuristic": "naive2"}
   {"kind": "net", "net": "net-6h"}
   {"kind": "mcts", "net": "net-6h", "limit": {"type": "time", "value": 2}, "threads": 2, "memory": 1024}
+  {"kind": "deep", "net": "net-6h", "threads": 2}: a search picks the play, then the network plays whole games after it. Analysis only
   {"kind": "mc", "heuristic": "careful_slopes", "limit": {"type": "sims", "value": 3000}, "threads": 4}
 limit: seconds or simulations for one decision. memory: in MB, for the search tree.
 """
@@ -51,11 +52,12 @@ def catalogue():
 def described(q, analysis=False):
     """Checks what the page sends and fills what is missing"""
     kind = q.get("kind")
-    if kind not in (("off", "net", "mcts", "mc") if analysis else ("human", "analysis", "heuristic", "net", "mcts", "mc")): raise Refused("unknown player")
+    if kind not in (("off", "net", "mcts", "deep", "mc") if analysis else ("human", "analysis", "heuristic", "net", "mcts", "mc")): raise Refused("unknown player")
     out = dict(kind=kind)
-    if kind in ("net", "mcts"):
+    if kind in ("net", "mcts", "deep"):
         if q.get("net") not in networks(): raise Refused("this network is not in the runs folder")
         out["net"] = q["net"]
+    if kind == "deep": out["threads"] = min(CPUS, max(1, int(q.get("threads", 4))))
     if kind in ("heuristic", "mc"):
         if q.get("heuristic") not in HEURISTICS: raise Refused("unknown hand-made player")
         out["heuristic"] = q["heuristic"]
@@ -87,6 +89,7 @@ class Networks:
                 if torch.cuda.is_available():
                     from recorded import Recorded
                     self.loaded[name].recorded = Recorded(net, Mcts.MOST)
+                    self.loaded[name].large = Recorded(net, Deep.MOST, sizes=())
             return self.loaded[name]
 
 
@@ -113,8 +116,8 @@ class Batch:
     def wait(self): return self.answer
 
 
-def batch(evaluate, most):
-    recorded = getattr(evaluate, "recorded", None)
+def batch(evaluate, most, which="recorded"):
+    recorded = getattr(evaluate, which, None)
     return recorded.batch() if recorded else Batch(evaluate, most)
 
 
@@ -122,7 +125,7 @@ def batch(evaluate, most):
 # left: expected turns before the end of the game, one player at a time; None if unknown.
 # chances: of the four players; play: number of the play it prefers, None if there is no decision.
 class Thinker:
-    simulations, memory, margin, finished, stopped = 0, 0, None, False, None
+    simulations, games, memory, margin, finished, stopped = 0, 0, 0, None, False, None
     chances, play, left = [0.25] * 4, None, None
 
     def close(self): pass
@@ -219,6 +222,113 @@ class Mcts(Thinker):
         if self.x: lib.solo_free(self.x); self.x = None
 
 
+class Deep(Thinker):
+    """A search of SEARCH simulations picks the play. Then the network plays whole games from the position after it, the
+    four seats drawing their plays from its probabilities, and the chances shown go from the search's to the results:
+        (K x the search's chances + sum over the games) / (K + games)
+    When other plays are nearly as good, they are played too, with the same luck. The search's play is only given up for one
+    clearly better; those clearly behind are dropped, and after EQUAL games the others count as equal"""
+    SEARCH, MOST, K, GAMES, CLOSE, EQUAL = 100_000, 4096, 500, 200_000, 0.01, 20_000
+
+    def __init__(self, q, s, playing):
+        self.q, self.s, self.seed = q, s.copy(), random.getrandbits(63)
+        self.tree = Mcts(dict(q, limit=dict(type="sims", value=self.SEARCH), memory=256), s, True)
+        self.pool, self.flock, self.sent = ThreadPoolExecutor(q["threads"]), None, []
+
+    def step(self):
+        end = time.time() + 0.04
+        if not self.flock:
+            t = self.tree
+            t.step()
+            self.chances, self.left, self.simulations, self.memory, self.play = t.chances, t.left, t.simulations, t.memory, t.play
+            if t.finished and t.stopped is None: self.finished = True       # a win at once
+            elif t.finished or t.simulations >= self.SEARCH: t.settle(); self.begin()
+            return
+        while True:
+            self.receive()
+            if time.time() > end or not self.sent: break
+        self.look()
+
+    def begin(self):
+        """The plays to compare, and their games"""
+        t, v = self.tree, (C.c_double * 4)()
+        t.look()
+        after, self.number, m = [self.s], [None], [[*t.chances, t.left]]
+        if t.play is not None:
+            plays, mine, found = veng.legal_plays(self.s), t.chances[self.s.player], []
+            for k in range(len(plays)):
+                n = lib.solo_play(t.x, k, v)
+                if k != t.play and n >= self.SEARCH // 100 and v[self.s.player] > mine - self.CLOSE: found.append((-v[self.s.player], k, [*v, t.left]))
+            found = sorted(found)[:2]
+            self.number = [t.play] + [k for _, k, _ in found]; m += [x for _, _, x in found]
+            after = [plays[k].result for k in self.number]
+        self.m, self.active, self.best = np.array(m), list(range(len(after))), 0
+        # The search counts the turns from the position on the table, the one going on included
+        turns = lambda s: int(s.phase in (veng.SHOT, veng.THROW1)) if t.play is None else 1 + lost(s, self.s.player)
+        before = np.array([turns(s) for s in after], np.int32)
+        self.flock = lib.flock_new((veng.State * len(after))(*after), before.ctypes.data, len(after), self.seed, self.GAMES, 2 * self.MOST)
+        self.share(2 * self.MOST, lambda a, b: lib.flock_begin(self.flock, a, b))
+        self.batches = [batch(NETWORKS(self.q["net"]), self.MOST, "large") for _ in range(2)]
+        self.index = np.zeros((2, self.MOST), np.int32)
+        for which in (0, 1): self.send(which)
+        self.look()
+
+    def share(self, k, f):
+        t = min(self.q["threads"], 1 + k // 64)
+        list(self.pool.map(lambda i: f(k * i // t, k * (i + 1) // t), range(t)))
+
+    def send(self, which):
+        b, index, plays, d = self.batches[which], self.index[which], C.c_int(), lambda a: a.ctypes.data
+        k = lib.flock_list(self.flock, which, which * self.MOST, self.MOST, d(index), C.addressof(plays))
+        if not k: return
+        self.share(k, lambda lo, hi: lib.flock_encode(self.flock, which, d(index), lo, hi, d(b.obs), d(b.n), d(b.plays), d(b.row)))
+        b.start(k, plays.value)
+        self.sent.append((which, k))
+
+    def receive(self):
+        if not self.sent: return
+        which, k = self.sent.pop(0)
+        answer = [x.ctypes.data for x in self.batches[which].wait()]
+        self.share(k, lambda lo, hi: lib.flock_up(self.flock, which, self.index[which].ctypes.data, lo, hi, *answer))
+        self.send(which)
+
+    def look(self):
+        out = np.zeros((len(self.m), 7))
+        lib.flock_result(self.flock, self.m.ctypes.data, out.ctypes.data)
+        n = out[:, 5:6]
+        x = (self.K * self.m + n * out[:, :5]) / (self.K + n)
+        if len(self.active) > 1:
+            me, c = self.s.player, self.active
+            gap, sure = np.zeros(len(self.m)), np.zeros(len(self.m), bool)
+            for i in c:                         # how far each one is before the favourite, in standard errors
+                if i == self.best: continue
+                squares = C.c_double(); pairs = lib.flock_pairs(self.flock, i, self.best, me, C.addressof(squares))
+                gap[i] = (x[i, me] - x[self.best, me]) / max(1e-9, max(1.0, squares.value)**0.5 / max(1, pairs))
+                sure[i] = pairs >= 500
+            ahead = max((i for i in c if sure[i]), key=lambda i: gap[i], default=None)
+            if ahead is not None and gap[ahead] > 2.5: drop, self.best = [self.best], ahead
+            else: drop = [i for i in c if i != self.best and sure[i] and (gap[i] < -2.5 or out[i, 6] >= self.EQUAL)]
+            for i in drop: lib.flock_drop(self.flock, i); self.active.remove(i)
+        b = self.best
+        self.play, self.chances, self.left, self.games = self.number[b], x[b, :4].tolist(), float(x[b, 4]), int(out[b, 6])
+        self.margin = float(1.96 * np.sqrt(max(x[b, :4] * (1 - x[b, :4])) / (self.K + self.games))) if self.games >= 30 else None
+        self.finished = not self.sent
+
+    def close(self):
+        for which, _ in self.sent: self.batches[which].wait()
+        self.sent = []
+        self.pool.shutdown()
+        if self.flock: lib.flock_free(self.flock); self.flock = None
+        self.tree.close()
+
+
+def lost(s, who):
+    """Turns skipped just after the one of `who`"""
+    k, p = 0, s.next[who]
+    while s.phase == veng.THROW2 and p != s.player: k, p = k + 1, s.next[p]
+    return k
+
+
 class MonteCarlo(Thinker):
     """Games played to the end by a heuristic in the four seats. At a decision, compares its three
     favourite plays, drops those clearly behind, and gives the chances after the best one"""
@@ -268,11 +378,12 @@ class HandMade(Thinker):
         self.play, self.finished = lib.p_choose(self.s, arena.Player(HEURISTICS.index(self.q["heuristic"])), random.getrandbits(63)), True
 
 
-KINDS = dict(net=Alone, mcts=Mcts, mc=MonteCarlo, heuristic=HandMade)
+KINDS = dict(net=Alone, mcts=Mcts, deep=Deep, mc=MonteCarlo, heuristic=HandMade)
 
 
 def enough(q, thinker, start):
     l = q.get("limit")
+    if q["kind"] == "deep": return thinker.finished or thinker.flock is not None and len(thinker.active) == 1
     if thinker.finished or l is None: return thinker.finished
     return (time.time() - start if l["type"] == "time" else thinker.simulations) >= l["value"]
 
@@ -323,7 +434,7 @@ class Analyst:
                         with self.lock: self.lock.wait_for(lambda: seen != self.changed or not self.away())
                         continue
                     thinker.step()
-                    a = dict(position=position, chances=thinker.chances, simulations=thinker.simulations, margin=thinker.margin, memory=round(thinker.memory / 2**20, 1),
+                    a = dict(position=position, chances=thinker.chances, simulations=thinker.simulations, games=thinker.games, margin=thinker.margin, memory=round(thinker.memory / 2**20, 1),
                              seconds=time.time() - start, running=not thinker.finished, q=q, stopped=thinker.stopped, play=thinker.play, left=thinker.left, enough=enough(q, thinker, start))
                     with self.lock:
                         if seen == self.changed: self.answer = a; self.lock.notify_all()
@@ -351,6 +462,7 @@ class Analyst:
 class Judge:
     """What a play costs: thinks about the position after it and about the one after the analyst's
     play, with the same AI and the same effort. Works in its own thread, up to the AI's limit"""
+    DEEP = 10       # seconds for each of the two positions, when the AI has no limit of its own
 
     def __init__(self):
         self.lock, self.job, self.answer = threading.Condition(), None, None
@@ -378,10 +490,10 @@ class Judge:
                 for k, s in zip(key[2:], states):
                     if k not in thinkers:
                         thinkers[k], spent[k] = KINDS[q["kind"]](q, s, False), 0
-                        if q["kind"] == "mc": thinkers[k].seed = seed       # the same luck for both
+                        if q["kind"] in ("mc", "deep"): thinkers[k].seed = seed       # the same luck for both
                 pair, l = [thinkers[k] for k in key[2:]], q.get("limit")
                 effort = lambda k: spent[k] if not l or l["type"] == "time" else thinkers[k].simulations
-                most = 0 if not l else l["value"] / 2 if l["type"] == "time" else l["value"]
+                most = self.DEEP if q["kind"] == "deep" else 0 if not l else l["value"] / 2 if l["type"] == "time" else l["value"]
                 while self.job is seen:
                     left = [k for k in key[2:] if not thinkers[k].finished and (not spent[k] or effort(k) < most)]
                     if left:
