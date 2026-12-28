@@ -376,7 +376,7 @@ addEventListener("keydown", e => {
 // ---------------------------------------------------------------- choosing and tuning the AIs
 let known = null, pickers = [], analystPicker = null;
 const tidy = n => n.replace(/^net-/, "").replaceAll("_", " ");
-const label = q => ({ off: "Off", human: "Person", analysis: "The analysis AI", net: "Network " + tidy(q.net ?? ""), mcts: `Network ${tidy(q.net ?? "")} + search`, deep: `Network ${tidy(q.net ?? "")} + search + games`, mc: "Monte Carlo, " + tidy(q.heuristic ?? ""), heuristic: "Hand-made, " + tidy(q.heuristic ?? "") })[q.kind];
+const label = q => ({ off: "Off", human: "Person", net: "Network " + tidy(q.net ?? ""), mcts: `Network ${tidy(q.net ?? "")} + search`, deep: `Network ${tidy(q.net ?? "")} + search + games`, mc: "Monte Carlo, " + tidy(q.heuristic ?? ""), heuristic: "Hand-made, " + tidy(q.heuristic ?? "") })[q.kind];
 const defaults = { limit: { type: "time", value: 2 }, threads: 2, memory: 1024 };
 // A list of AIs with a button for its settings. what: "seat" or "analysis"
 function picker(q, what, onchange) {
@@ -385,23 +385,21 @@ function picker(q, what, onchange) {
   const key = x => JSON.stringify([x.kind, x.net ?? x.heuristic ?? ""]), entries = new Map();
   const add = (to, x) => { entries.set(key(x), x); to.append(new Option(label(x), key(x))); };
   const group = (title, list) => { const g = document.createElement("optgroup"); g.label = title; list.forEach(x => add(g, x)); select.append(g); };
-  if (what === "analysis") add(select, { kind: "off" }); else { add(select, { kind: "human" }); add(select, { kind: "analysis" }); }
+  if (what === "analysis") add(select, { kind: "off" }); else add(select, { kind: "human" });
   group("Network alone", known.networks.map(net => ({ kind: "net", net }))); group("Network + search (MCTS)", known.networks.map(net => ({ kind: "mcts", net }))); if (what === "analysis") group("Search, then games played to the end", known.networks.map(net => ({ kind: "deep", net })));
   group("Monte Carlo, games played by", known.heuristics.map(heuristic => ({ kind: "mc", heuristic }))); if (what === "seat") group("Hand-made, no simulation", known.heuristics.map(heuristic => ({ kind: "heuristic", heuristic })));
-  const refresh = () => { select.value = key(current); select.title = label(current); gear.classList.toggle("hide", !(current.kind === "analysis" ? analystPicker?.value : current)?.limit); };
-  const change = x => { current = x; if (x.limit) kept = { limit: x.limit, threads: x.threads, memory: x.memory }; refresh(); if (what === "analysis") for (const k of [...setup, ...pickers]) k.refresh(); onchange?.(x); };
+  const refresh = () => { select.value = key(current); select.title = label(current); gear.classList.toggle("hide", !current.limit); };
+  const change = x => { current = x; if (x.limit) kept = { limit: x.limit, threads: x.threads, memory: x.memory }; refresh(); onchange?.(x); };
   select.onchange = () => { const x = entries.get(select.value); change(["mcts", "mc"].includes(x.kind) ? { ...x, ...defaults, ...kept } : { ...x }); };
-  // A player given to the analysis AI has its settings: the same button as beside the analysis AI
-  const tuning = () => tune(current, what).then(x => x && change(x));
-  gear.onclick = () => current.kind === "analysis" ? analystPicker.tuning() : tuning();
+  gear.onclick = () => tune(current, what).then(x => x && change(x));
   element.append(select, gear); refresh();
-  return { element, select, refresh, tuning, get value() { return current; }, set(x) { if (JSON.stringify(x) === JSON.stringify(current) || document.activeElement === select) return; current = x; if (x.limit) kept = { limit: x.limit, threads: x.threads, memory: x.memory }; refresh(); } };
+  return { element, select, get value() { return current; }, set(x) { if (JSON.stringify(x) === JSON.stringify(current) || document.activeElement === select) return; current = x; if (x.limit) kept = { limit: x.limit, threads: x.threads, memory: x.memory }; refresh(); } };
 }
 function tune(q, what) {
   const d = $("tune"), mc = q.kind === "mc"; $("tune-title").textContent = label(q); $("limit").value = q.limit.value; $("unit").value = q.limit.type; $("threads").max = known.threads; $("threads").value = q.threads; $("threads-out").value = q.threads; $("memory").value = q.memory; $("memory").max = known.memory;
   $("threads").oninput = () => { $("threads-out").value = $("threads").value; }; $("memory-field").classList.toggle("hide", mc);
-  $("limit-label").textContent = what === "analysis" ? "When it plays" : "Thinks for";
-  $("tune-note").textContent = (what === "analysis" ? "The first line is for the players given to the analysis AI. The analysis of the position itself never stops by time. " : "") + (mc ? "Monte Carlo keeps only totals: it needs no memory to speak of. More threads give more games." : "The search stops when its memory is full. Most of its work is on the graphics card: threads help little.");
+  $("limit-label").textContent = what === "analysis" ? "For the cost of a play" : "Thinks for";
+  $("tune-note").textContent = (what === "analysis" ? "The first line is how long it compares your play with its own. The analysis of the position itself never stops by time. " : "") + (mc ? "Monte Carlo keeps only totals: it needs no memory to speak of. More threads give more games." : "The search stops when its memory is full. Most of its work is on the graphics card: threads help little.");
   d.returnValue = ""; d.showModal();
   return new Promise(done => { d.onclose = () => done(d.returnValue === "ok" ? { ...q, limit: { type: $("unit").value, value: +$("limit").value }, threads: +$("threads").value, memory: +$("memory").value } : null); });
 }
@@ -486,16 +484,16 @@ async function main() {
   known = await post("players");
   const best = known.networks.length ? { kind: "net", net: known.networks[0] } : { kind: "heuristic", heuristic: "careful_tree" };
   const there = q => q && (!q.net || known.networks.includes(q.net)) && (!q.heuristic || known.heuristics.includes(q.heuristic)), stored = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-  let last = stored("seats"); if (!Array.isArray(last) || last.length !== 4 || !last.every(q => q?.kind && there(q))) last = [{ kind: "human" }, best, best, best];
+  let last = stored("seats"); if (!Array.isArray(last) || last.length !== 4 || !last.every(q => q?.kind && q.kind !== "analysis" && there(q))) last = [{ kind: "human" }, best, best, best];
   FAMILIES.forEach((f, p) => { const d = document.createElement("div"), i = document.createElement("i"), n = document.createElement("span"), k = picker(last[p], "seat"); d.className = "seat"; i.style.background = f.css; n.textContent = f.name; k.select.setAttribute("aria-label", f.name); d.append(i, n, k.element); $("seats").append(d); setup.push(k); });
   for (let p = 0; p < 4; p++) {
     const e = document.createElement("div"), bar = document.createElement("div"), info = document.createElement("div"), slot = document.createElement("div"), chance = document.createElement("span"); e.className = "player"; bar.className = "bar hide"; bar.append(document.createElement("span")); info.className = "info"; slot.className = "slot"; slot.style.gridColumn = "1/4"; chance.className = "chance";
     e.append(document.createElement("i"), document.createElement("b"), chance, bar, info, slot); $("players").append(e);
     const k = picker(last[p], "seat", async player => { if (!view) return; try { const v = await post("seat", { seat: p, player }); view.seats = v.seats; if (!busy) { view = { ...v, steps: [] }; show(); if (!view.human) schedule(); } } catch (x) { say(x.message, true); } }); k.select.setAttribute("aria-label", `Who plays ${FAMILIES[p].name}`); pickers.push(k);
   }
-  const wanted = known.playing && known.analysis.kind !== "off" ? known.analysis : there(stored("analysis")) ? stored("analysis") : best.kind === "net" ? best : { kind: "off" };
+  const wanted = known.playing && known.analysis.kind !== "off" ? known.analysis : there(stored("analysis")) ? stored("analysis") : best.kind === "net" ? { kind: "deep", net: best.net } : { kind: "off" };
   const analyse = async player => { localStorage.setItem("analysis", JSON.stringify(player)); try { await post("analysis", { player }); } catch (x) { say(x.message, true); } };
-  analystPicker = picker(wanted, "analysis", analyse); analystPicker.select.setAttribute("aria-label", "Analysis AI"); $("analyst").append(analystPicker.element); for (const k of [...setup, ...pickers]) k.refresh(); await analyse(wanted); estimates();
+  analystPicker = picker(wanted, "analysis", analyse); analystPicker.select.setAttribute("aria-label", "Analysis AI"); $("analyst").append(analystPicker.element); await analyse(wanted); estimates();
   busy = false; buttons(); say("Welcome to Chicago.");
   if (known.playing) await begin(await post("state")); else if (sessionStorage.getItem("ended")) say("The game has ended.");
   else $("setup").showModal();

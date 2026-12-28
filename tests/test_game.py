@@ -307,7 +307,7 @@ def test_the_analyst_follows_the_table(players):
     import time
     p = players.Players()
     p.analyst.configure(dict(kind="mc", heuristic="naive2", limit=dict(type="sims", value=500), threads=2, memory=16))
-    t = T.Table([dict(kind="analysis")] * 4, p.choose, seed=2)
+    t = T.Table([dict(kind="heuristic", heuristic="naive2")] * 4, p.choose, seed=2)
     p.analyst.look(t.s, t.position)
     for _ in range(12):
         v = t.ai(); p.analyst.look(t.s, t.position)
@@ -318,10 +318,7 @@ def test_the_analyst_follows_the_table(players):
         if a and before and a["simulations"] > before: break
         before = before or (a and a["simulations"]); time.sleep(0.03)
     assert a["position"] == t.position and a["simulations"] > before      # it goes on by itself
-    p.analyst.configure(dict(kind="off"))
-    if t.s.phase in (veng.THROW2, veng.THROW1): t.throw(human=False)
-    if t.s.phase == veng.PLAY and len(veng.legal_plays(t.s)) > 1:
-        with pytest.raises(T.Refused): t.ai()
+    with pytest.raises(T.Refused): players.described(dict(kind="analysis"))        # it only advises
 
 
 def test_the_analyst_pauses_and_the_game_ends(players):

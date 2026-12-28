@@ -2,7 +2,7 @@
 thinks about the position on the table all the time.
 
 An AI is described by a dictionary, as the page sends it:
-  {"kind": "human"}      {"kind": "analysis"}: the play the analyst prefers
+  {"kind": "human"}
   {"kind": "heuristic", "heuristic": "naive2"}
   {"kind": "net", "net": "net-6h"}
   {"kind": "mcts", "net": "net-6h", "limit": {"type": "time", "value": 2}, "threads": 2, "memory": 1024}
@@ -52,7 +52,7 @@ def catalogue():
 def described(q, analysis=False):
     """Checks what the page sends and fills what is missing"""
     kind = q.get("kind")
-    if kind not in (("off", "net", "mcts", "deep", "mc") if analysis else ("human", "analysis", "heuristic", "net", "mcts", "mc")): raise Refused("unknown player")
+    if kind not in (("off", "net", "mcts", "deep", "mc") if analysis else ("human", "heuristic", "net", "mcts", "mc")): raise Refused("unknown player")
     out = dict(kind=kind)
     if kind in ("net", "mcts", "deep"):
         if q.get("net") not in networks(): raise Refused("this network is not in the runs folder")
@@ -228,7 +228,7 @@ class Deep(Thinker):
         (K x the search's chances + sum over the games) / (K + games)
     When other plays are nearly as good, they are played too, with the same luck. The search's play is only given up for one
     clearly better; those clearly behind are dropped, and after EQUAL games the others count as equal"""
-    SEARCH, MOST, K, GAMES, CLOSE, EQUAL = 100_000, 4096, 500, 200_000, 0.01, 20_000
+    SEARCH, MOST, K, GAMES, CLOSE, EQUAL = 100_000, 4096, 1700, 200_000, 0.01, 20_000       # K: from check_deep.py
 
     def __init__(self, q, s, playing):
         self.q, self.s, self.seed = q, s.copy(), random.getrandbits(63)
@@ -383,7 +383,6 @@ KINDS = dict(net=Alone, mcts=Mcts, deep=Deep, mc=MonteCarlo, heuristic=HandMade)
 
 def enough(q, thinker, start):
     l = q.get("limit")
-    if q["kind"] == "deep": return thinker.finished or thinker.flock is not None and len(thinker.active) == 1
     if thinker.finished or l is None: return thinker.finished
     return (time.time() - start if l["type"] == "time" else thinker.simulations) >= l["value"]
 
@@ -435,7 +434,7 @@ class Analyst:
                         continue
                     thinker.step()
                     a = dict(position=position, chances=thinker.chances, simulations=thinker.simulations, games=thinker.games, margin=thinker.margin, memory=round(thinker.memory / 2**20, 1),
-                             seconds=time.time() - start, running=not thinker.finished, q=q, stopped=thinker.stopped, play=thinker.play, left=thinker.left, enough=enough(q, thinker, start))
+                             seconds=time.time() - start, running=not thinker.finished, q=q, stopped=thinker.stopped, play=thinker.play, left=thinker.left)
                     with self.lock:
                         if seen == self.changed: self.answer = a; self.lock.notify_all()
             except Exception as e:
@@ -444,19 +443,6 @@ class Analyst:
                     if seen == self.changed: self.answer = dict(position=position, error=str(e) or repr(e)); self.lock.notify_all()
             finally:
                 if thinker: thinker.close()
-
-    def choose(self, position, cancel):
-        """Its preferred play in this position, once it has thought as long as its limit says"""
-        while not cancel.is_set():
-            self.watch()
-            with self.lock:
-                if self.q["kind"] == "off": raise Refused("choose an analysis AI first: this player uses it")
-                a = self.answer
-                if a and a["position"] == position:
-                    if "error" in a: raise Refused("the analysis AI has stopped: " + a["error"])
-                    if a["enough"]: return a["play"]
-                self.lock.wait(0.1)
-        raise Refused("stopped")
 
 
 class Judge:
@@ -563,7 +549,6 @@ class Players:
     def choose(self, q, s, position=None):
         plays = veng.legal_plays(s)
         if len(plays) == 1: return plays[0].moves
-        if q["kind"] == "analysis": return plays[self.analyst.choose(position, self.cancel)].moves
         thinker, start = KINDS[q["kind"]](q, s, True), time.time()
         try:
             while not enough(q, thinker, start):
