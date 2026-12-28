@@ -400,6 +400,8 @@ class Analyst:
     def configure(self, q):
         with self.lock:
             if q != self.q: self.q, self.changed, self.answer = q, self.changed + 1, None; self.lock.notify_all()
+        # Loading takes seconds: now, and not at the first position. Those who need it before wait for it
+        if "net" in q: threading.Thread(target=NETWORKS, args=(q["net"],), daemon=True).start()
 
     def away(self): return time.time() - self.watched > self.AWAY
 
