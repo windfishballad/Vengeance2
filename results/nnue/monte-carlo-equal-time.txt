@@ -1,0 +1,7 @@
+1 mc500x3b26,0,11,4:@runs/r-64x16.nnue against 3 mc1000x3b11.2,0,5.41,0.698:careful_tree  34.4% ± 4.2  stronger             480 games, 105 throws each, 0 stopped, 324 s, 114.79 and 140.72 ms a choice
+1 mc500x3b26,0,11,4:@runs/r-64x16.nnue against 3 mc200x2b10.3,0,5.23,0.13:careful_slopes  37.9% ± 4.5  stronger             480 games, 106 throws each, 0 stopped, 269 s, 111.59 and 116.95 ms a choice
+1 mc500x3b26,0,11,4:@runs/r-64x16.nnue against 3 mc1000x5b10.7,0,2.05,0:brother_v4  51.2% ± 4.6  stronger             480 games, 114 throws each, 0 stopped, 365 s, 117.61 and 143.38 ms a choice
+1 @runs/r-64x16.nnue against 3 mc1000x3b11.2,0,5.41,0.698:careful_tree  35.3% ± 4.1  stronger             480 games, 122 throws each, 1 stopped, 246 s, 0.00 and 141.15 ms a choice
+1 @runs/r-64x16.nnue against 3 mc200x2b10.3,0,5.23,0.13:careful_slopes  39.6% ± 4.6  stronger             480 games, 103 throws each, 0 stopped, 183 s, 0.00 and 115.75 ms a choice
+1 @runs/r-64x16.nnue against 3 mc1000x5b10.7,0,2.05,0:brother_v4  50.4% ± 4.4  stronger             480 games, 112 throws each, 0 stopped, 239 s, 0.00 and 141.41 ms a choice
+1 mc500x3b26,0,11,4:@runs/r-64x16.nnue against 3 @runs/r-64x16.nnue  24.4% ± 1.2  no clear difference  4000 games, 127 throws each, 4 stopped, 917 s, 141.33 and 0.00 ms a choice

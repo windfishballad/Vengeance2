@@ -1,0 +1,19 @@
+1 @runs/r-32x16.nnue against 3 careful_tree      37.9% ± 0.4  stronger             60000 games, 110 throws each, 23 stopped, 4 s
+1 @runs/r-64x16.nnue against 3 careful_tree      38.4% ± 0.4  stronger             60000 games, 111 throws each, 32 stopped, 4 s
+1 @runs/r-128x16.nnue against 3 careful_tree      38.6% ± 0.4  stronger             60000 games, 108 throws each, 3 stopped, 4 s
+1 @runs/r-64x32.nnue against 3 careful_tree      38.5% ± 0.4  stronger             60000 games, 110 throws each, 18 stopped, 4 s
+1 @runs/r-64x16s.nnue against 3 careful_tree      36.9% ± 0.4  stronger             60000 games, 116 throws each, 87 stopped, 4 s
+1 @runs/r-32x16.nnue against 3 careful_slopes    42.9% ± 0.4  stronger             60000 games, 110 throws each, 26 stopped, 3 s
+1 @runs/r-64x16.nnue against 3 careful_slopes    43.4% ± 0.4  stronger             60000 games, 111 throws each, 33 stopped, 3 s
+1 @runs/r-128x16.nnue against 3 careful_slopes    43.2% ± 0.4  stronger             60000 games, 108 throws each, 3 stopped, 3 s
+1 @runs/r-64x32.nnue against 3 careful_slopes    43.7% ± 0.4  stronger             60000 games, 110 throws each, 11 stopped, 3 s
+1 @runs/r-64x16s.nnue against 3 careful_slopes    41.7% ± 0.4  stronger             60000 games, 116 throws each, 76 stopped, 3 s
+1 @runs/r-32x16.nnue against 3 naive2            55.0% ± 0.4  stronger             60000 games, 105 throws each, 31 stopped, 1 s
+1 @runs/r-64x16.nnue against 3 naive2            55.3% ± 0.4  stronger             60000 games, 105 throws each, 35 stopped, 1 s
+1 @runs/r-128x16.nnue against 3 naive2            55.4% ± 0.4  stronger             60000 games, 101 throws each, 1 stopped, 1 s
+1 @runs/r-64x32.nnue against 3 naive2            55.2% ± 0.4  stronger             60000 games, 103 throws each, 15 stopped, 1 s
+1 @runs/r-64x16s.nnue against 3 naive2            53.6% ± 0.4  stronger             60000 games, 112 throws each, 87 stopped, 2 s
+1 @runs/r-32x16.nnue against 3 @runs/r-64x16.nnue  24.3% ± 0.3  weaker               60000 games, 122 throws each, 60 stopped, 2 s
+1 @runs/r-128x16.nnue against 3 @runs/r-64x16.nnue  25.3% ± 0.3  no clear difference  60000 games, 119 throws each, 27 stopped, 2 s
+1 @runs/r-64x32.nnue against 3 @runs/r-64x16.nnue  24.9% ± 0.3  no clear difference  60000 games, 121 throws each, 46 stopped, 2 s
+1 @runs/r-64x16s.nnue against 3 @runs/r-64x16.nnue  23.6% ± 0.3  weaker               60000 games, 123 throws each, 66 stopped, 2 s

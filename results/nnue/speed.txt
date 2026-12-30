@@ -1,0 +1,8 @@
+@runs/r-32x16.nnue                 30,990 games/s on 8 threads, 114 turns each
+@runs/r-64x16.nnue                 28,587 games/s on 8 threads, 103 turns each
+@runs/r-128x16.nnue                26,165 games/s on 8 threads, 101 turns each
+@runs/r-64x32.nnue                 26,846 games/s on 8 threads, 108 turns each
+@runs/r-64x16s.nnue                26,949 games/s on 8 threads, 112 turns each
+careful_tree                        6,976 games/s on 8 threads, 94 turns each
+careful_slopes                     10,428 games/s on 8 threads, 94 turns each
+brother_v4                         25,676 games/s on 8 threads, 114 turns each
