@@ -322,7 +322,7 @@ template <class L> bool chance(State& s, L& luck, int& throws, int limit, Play* 
 
 // A simulated game from t, h playing the four seats, at most `limit` throws. Returns State.winner.
 int simulate(State t, Luck q, int h, int limit, int64_t* turns = nullptr) {
-    if (h >= N_HEUR) return nnue::NETS[h - N_HEUR]->play_out(t, &q, limit, turns);
+    if (h >= N_HEUR) return nnue::NETS[h - N_HEUR]->play_out(t, &q, limit, turns, INT64_MAX).winner;
     thread_local Play buf[MAX_PLAYS];
     int throws = 0, m;
     while (chance(t, q, throws, limit, buf, m, turns)) {
@@ -336,7 +336,7 @@ int simulate(State t, Luck q, int h, int limit, int64_t* turns = nullptr) {
 }  // namespace
 
 // The same with a network: the quarters follow the game, and those of each play come from them.
-template <int Q, int H> int nnue::Net<Q, H>::play_out(State t, void* luck_, int limit, int64_t* turns) const {
+template <int Q, int H> State nnue::Net<Q, H>::play_out(State t, void* luck_, int limit, int64_t* turns, int64_t stop) const {
     Luck& luck = *static_cast<Luck*>(luck_);
     thread_local Play buf[MAX_PLAYS];
     Acc acc[2], next;                       // acc[now]: quarters of the position `at`
@@ -360,9 +360,12 @@ template <int Q, int H> int nnue::Net<Q, H>::play_out(State t, void* luck_, int 
             if (x > top) { top = x; best = i; }
         }
         t = buf[best].result;
-        if (turns) *turns += skipped(t, who);
+        if (turns) {
+            *turns += skipped(t, who);
+            if (*turns >= stop && t.phase == THROW2) break;
+        }
     }
-    return t.winner;
+    return t;
 }
 
 template <int Q, int H> int64_t nnue::Net<Q, H>::check(State t, uint64_t seed) const {

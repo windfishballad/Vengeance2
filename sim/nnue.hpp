@@ -74,7 +74,8 @@ template <class F> void inputs(const State& s, int p, F f) {
 struct Any {                                   // a network of any size
     virtual ~Any() {}
     virtual void outputs(const State& s, int me, int32_t* out) const = 0;       // score, then the four chances (logits)
-    virtual int play_out(State t, void* luck, int limit, int64_t* turns) const = 0;
+    // stop: ends before the first throw of a player once so many turns have started
+    virtual State play_out(State t, void* luck, int limit, int64_t* turns, int64_t stop) const = 0;
     virtual int64_t check(State t, uint64_t seed) const = 0;
     bool by_chance = false;
 };
@@ -230,7 +231,7 @@ template <int Q, int H> struct Net : Any {     // Q numbers per quarter, then H,
         last<true>(a, s, me, bucket(s), out);
     }
 
-    int play_out(State t, void* luck, int limit, int64_t* turns) const override;
+    State play_out(State t, void* luck, int limit, int64_t* turns, int64_t stop) const override;
     int64_t check(State t, uint64_t seed) const override;
 };
 

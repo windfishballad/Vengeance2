@@ -20,7 +20,7 @@ class Step(C.Structure):
 
 def load():
     so = HERE / "libgame.so"
-    src = [HERE / "game.cpp", ROOT / "ai" / "search.cpp", ROOT / "ai" / "games.cpp"] + [ROOT / "sim" / f for f in ("engine.cpp", "arena.cpp", "heuristics.hpp", "win_chance.hpp", "luck.hpp")]
+    src = [HERE / "game.cpp", ROOT / "ai" / "search.cpp", ROOT / "ai" / "games.cpp"] + [ROOT / "sim" / f for f in ("engine.cpp", "arena.cpp", "heuristics.hpp", "win_chance.hpp", "luck.hpp", "nnue.hpp")]
     if not so.exists() or so.stat().st_mtime < max(f.stat().st_mtime for f in src):
         new = HERE / f"libgame.{os.getpid()}.so"
         subprocess.run([sys.executable, "-m", "ziglang", "c++", "-std=c++17", "-O3", "-march=native", "-fno-sanitize=undefined",
@@ -45,6 +45,8 @@ def load():
     l.flock_list.argtypes, l.flock_encode.argtypes = [p, i, i, i, p, p], [p, i, p, i, i, p, p, p, p]
     l.flock_up.argtypes, l.flock_result.argtypes = [p, i, p, i, i, p, p, p], [p, p, p]
     l.flock_pairs.restype, l.flock_pairs.argtypes = C.c_int64, [p, i, i, i, p]
+    l.a_nnue.argtypes = [i, C.c_char_p, i]
+    l.quick_run.argtypes = [S, i, i, C.c_uint64, C.c_int64, i, i, p, p, p]
     l.a_name.restype = C.c_char_p
     names = []
     while (n := l.a_name(len(names))): names.append(n.decode())

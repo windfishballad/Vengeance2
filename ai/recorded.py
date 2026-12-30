@@ -18,17 +18,17 @@ class Recorded:
         self.pool, self.sizes = torch.cuda.graph_pool_handle(), []
         for size in sorted({s for s in sizes if s < most} | {most}, reverse=True): self.sizes.insert(0, self.record(size))
 
-    def compute(self, obs, plays, row):
+    def compute(self, obs, plays, row, net=None):
         """row = len(obs) for the unused plays of the list"""
-        b = len(obs)
+        b, net = len(obs), net or self.net
         with torch.autocast("cuda", torch.bfloat16, cache_enabled=False):
-            u = self.net.trunk(obs)
-            v, g = self.net.value(u)
+            u = net.trunk(obs)
+            v, g = net.value(u)
         # As in Net.policy, but for a list whose length is fixed
-        s, row = self.net.scores(u.float(), row.clamp(max=b - 1), plays), row.long()
+        s, row = net.scores(u.float(), row.clamp(max=b - 1), plays), row.long()
         top = torch.full((b + 1,), -torch.inf, device=s.device).scatter_reduce(0, row, s, "amax")
         e = (s - top[row]).exp()
-        return v.exp(), e / torch.zeros(b + 1, device=s.device).index_add(0, row, e)[row], self.net.turns(g)
+        return v.exp(), e / torch.zeros(b + 1, device=s.device).index_add(0, row, e)[row], net.turns(g)
 
     def record(self, size):
         i = dict(device="cuda")
@@ -63,7 +63,7 @@ class Batch:
                 self.row[plays:size * PER_POSITION] = size
                 for a, b, n in zip(x, self.inputs, (k, plays, size * PER_POSITION)): a[:n].copy_(b[:n], non_blocking=True)
                 g.replay()
-            else: y = r.compute(*(a[:n].cuda(non_blocking=True) for a, n in zip(self.inputs, (k, plays, plays))))
+            else: y = r.compute(*(a[:n].cuda(non_blocking=True) for a, n in zip(self.inputs, (k, plays, plays))), net=getattr(r.net, "net", None))      # not compiled: any size
             for a, b, n in zip(self.outputs, y, (k, plays, k)): a[:n].copy_(b[:n], non_blocking=True)
             self.done.record()
 

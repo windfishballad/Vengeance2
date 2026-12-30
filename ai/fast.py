@@ -35,3 +35,26 @@ class Fast:
 
     def _value(self, u): return self.net._value(u)
     def _scores(self, u, row, a): return self.net.scores(u, row, a)
+
+
+class Values:
+    """Winning chances only, of `size` positions at a time: for the end positions of short games"""
+
+    def __init__(self, fast, size=8192):
+        self.size, self.x = size, torch.zeros(size, 165, dtype=torch.uint8, device="cuda")
+        run = lambda: fast.value(fast.trunk(self.x).float())[0].exp()
+        self.graph = torch.cuda.CUDAGraph()
+        with torch.no_grad():
+            for _ in range(3): run()
+            with torch.cuda.graph(self.graph): self.y = run()
+
+    def __call__(self, obs):
+        """(n, 165) bytes -> (n, 4), from the player to move"""
+        out = torch.empty(len(obs), 4).pin_memory() if len(obs) else torch.empty(0, 4)
+        for i in range(0, len(obs), self.size):
+            k = min(self.size, len(obs) - i)
+            self.x[:k].copy_(torch.from_numpy(obs[i:i + k]), non_blocking=False)
+            self.graph.replay()
+            out[i:i + k].copy_(self.y[:k], non_blocking=True)
+        torch.cuda.synchronize()
+        return out.numpy()

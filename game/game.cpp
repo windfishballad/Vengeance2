@@ -451,3 +451,27 @@ int64_t flock_pairs(const Flock* x, int a, int b, int player, double* squares) {
 }
 
 }  // extern "C"
+
+// ---------------------------------------------------------------- games played by the small network (nnue/two.py)
+
+extern "C" {
+
+// Games from..from+n-1 after each of the k positions, the same luck for all, played by the network of `slot` in the four seats.
+// stop 0: to the end; otherwise until so many turns have started, and obs, who receive the positions reached for the deep network
+// (who 255: the game is over). winner: k x n: 0-3, 4 draw or stopped by the limit, 255 not over
+void quick_run(const State* starts, int k, int slot, uint64_t seed, int64_t from, int n, int stop, uint8_t* winner, uint8_t* obs, uint8_t* who) {
+    const auto& net = *nnue::NETS[slot];
+    for (int i = 0; i < n; i++)                      // game by game: the decks of the luck are shared by neighbours
+        for (int c = 0; c < k; c++) {
+            Luck luck{seed, uint64_t(from + i)};
+            int64_t turns = 0;
+            const State t = net.play_out(starts[c], &luck, 1000, &turns, stop ? stop : INT64_MAX);
+            const size_t at = size_t(c) * n + i;
+            winner[at] = t.phase == OVER ? t.winner : stop && t.phase == THROW2 && turns >= stop ? 255 : NONE;
+            if (!stop) continue;
+            who[at] = winner[at] == 255 ? t.player : 255;
+            if (winner[at] == 255) encode(t, obs + OBS * at);
+        }
+}
+
+}  // extern "C"
