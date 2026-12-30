@@ -52,6 +52,12 @@ gap = score[:, 0] - score[:, 1]
 print(f"{o.player}: {D} decisions, {1 / ms:.1f} simulated games a millisecond on one thread; gap between the best two: median {np.median(gap):.2f}")
 sums = np.cumsum(won[:, :, :K], 2)
 base = truth[:, 0]
+other = np.where(np.isfinite(score[:, 1:]), sums[:, 1:, -1] - sums[:, :1, -1], -np.inf) / K        # how often is the favourite not the best?
+pick = other.argmax(1) + 1
+for z in (0, 1, 2, 3):                          # overrides at z standard deviations, all the games used
+    d = (won[:, :, :K] - won[:, :1, :K]).std(2)[np.arange(D), pick] / K ** 0.5
+    g = np.where(other.max(1) > z * np.maximum(d, 1e-9), truth[np.arange(D), pick] - base, 0)
+    print(f"  {K} games for each play, changed when better by {z} deviations: {100 * (g != 0).mean():4.1f}% changed, {np.nanmean(g):+.3f} ± {1.96 * np.nanstd(g) / D ** 0.5:.3f}")
 
 
 def rule(n, c, a0, a1, b0, b1):
@@ -72,10 +78,13 @@ def rule(n, c, a0, a1, b0, b1):
 
 rng, unit, found = np.random.default_rng(1), np.median(gap[gap > 0]), []
 half = np.arange(D) % 2 == 0
+tried = []
 for _ in range(o.rules):
-    x = (int(rng.choice([k for k in (50, 100, 200, 400, 700, 1000) if k <= K])), int(rng.integers(2, o.top + 1)), 20 ** rng.random(), rng.choice([0, 1]) * 10 * rng.random() ** 2 / unit,
-         20 ** rng.random(), rng.choice([0, 1]) * 10 * rng.random() ** 2 / unit)
-    g, u = rule(*x)
+    tried.append((int(rng.choice([k for k in (50, 100, 200, 400, 700, 1000) if k <= K])), int(rng.integers(2, o.top + 1)), 20 ** rng.random(), rng.choice([0, 1]) * 10 * rng.random() ** 2 / unit,
+                  20 ** rng.random(), rng.choice([0, 1]) * 10 * rng.random() ** 2 / unit))
+with ThreadPoolExecutor(o.threads) as ex:
+    done = list(ex.map(lambda x: rule(*x), tried))
+for x, (g, u) in zip(tried, done):
     found.append((u.mean(), g[half].mean(), g[~half].mean(), 1.96 * g[~half].std() / (~half).sum() ** 0.5, x))
 print(f"{'games':>7} {'ms':>7} {'gain':>7} {'measured on the others':>24}   best rule up to this time")
 for limit in (10, 20, 50, 100, 200, 500):                    # milliseconds

@@ -64,6 +64,7 @@ if __name__ == "__main__":
     ap.add_argument("--batch", type=int, default=8192)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--threads", type=int, default=3)
+    ap.add_argument("--rounded", metavar="FROM", help="continue the nets FROM-<net>.pt, now with the rounding of nnue.hpp (use --lr 3e-4 --epochs 1)")
     ap.add_argument("--seed", type=int, default=1)
     o = ap.parse_args()
     paths = sorted(f.removesuffix(".rec.npy") for f in o.files)
@@ -74,6 +75,9 @@ if __name__ == "__main__":
     for name in o.nets:
         torch.manual_seed(o.seed)
         net = Small(*map(int, name.rstrip("s").split("x")), not name.endswith("s")).cuda()
+        if o.rounded:
+            net.load_state_dict(torch.load(f"{o.rounded}-{name}.pt", weights_only=True)["net"])
+            net.exact = True
         opt = torch.optim.Adam([p for p in net.parameters() if p.requires_grad], lr=o.lr, betas=(0.9, 0.99), eps=1e-10, fused=True)
         plan = torch.optim.lr_scheduler.LambdaLR(opt, lambda i: min(1, (i + 1) / 200) * (0.01 + 0.99 * 0.5 * (1 + np.cos(np.pi * min(1, i / total)))))
         nets[name] = net, opt, plan

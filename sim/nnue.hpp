@@ -12,7 +12,7 @@ namespace nnue {
 
 // Inputs of a quarter: 28 squares x 23, men in base 4 x 9, dead 4 x 9, playing order 6. Places of the godfather: 28 squares, base, captive.
 constexpr int PIECES = 23, IN_BASE = N * PIECES, IN_DEAD = IN_BASE + 36, IN_ORDER = IN_DEAD + 36, FEATURES = IN_ORDER + 6, KEYS = 30;
-constexpr int SHIFT = 4, ONE = 127, W_SCALE = 64, H2 = 32, BUCKETS = 6;      // 1.0 is 127 << SHIFT in a quarter, 127 after it
+constexpr int SHIFT = 2, ONE = 127, W_SCALE = 64, H2 = 32, BUCKETS = 6;      // 1.0 is 127 << SHIFT in a quarter, 127 after it
 constexpr int CONTENTS = 74;                                                 // 0 empty, and the 72 others
 
 inline int content(const State& s, int q) { return s.owner[q] | s.men[q] << 3 | s.host[q] << 6 | s.host_gf[q] << 9; }

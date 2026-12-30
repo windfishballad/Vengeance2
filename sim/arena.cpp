@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <chrono>
+#include <ctime>
 #include <cmath>
 #include <vector>
 
@@ -514,7 +514,8 @@ int64_t a_speed(int h, uint64_t seed, int games) {
     return turns;
 }
 
-// Time spent choosing by the players a and b of a_match, on all threads: nanoseconds a, b, choices a, b
+// Processor time spent choosing by the players a and b of a_match, on all threads: nanoseconds a, b, choices a, b
+static int64_t cpu_time() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1000000000ll + t.tv_nsec; }
 static std::atomic<int64_t> spent[4];
 void a_spent(int64_t* out) { for (int i = 0; i < 4; i++) out[i] = spent[i].exchange(0); }
 
@@ -533,11 +534,11 @@ static int one_game(const Player* seats, uint64_t seed, int limit, int rollout_l
     while (chance(s, dealt, throws, limit, pl, n)) {
         Player p = seats[s.player];
         const int side = !(mask >> s.player & 1);
-        const auto start = std::chrono::steady_clock::now();
+        const int64_t start = p.rollouts ? cpu_time() : 0;
         int c = p.rollouts ? best_by_rollouts(s, pl, n, p, rollout_limit, choice)
                            : best_by_score(s, pl, n, p.heuristic, choice);
         if (p.rollouts) {
-            spent[side] += (std::chrono::steady_clock::now() - start).count();
+            spent[side] += cpu_time() - start;
             spent[2 + side]++;
         }
         s = pl[c].result;

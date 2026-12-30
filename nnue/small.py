@@ -6,7 +6,12 @@ import torch.nn.functional as F
 
 from data import BUCKETS, FEATURES, KEYS
 
-SHIFT, ONE, W_SCALE, H2 = 4, 127, 64, 32        # as in sim/nnue.hpp
+SHIFT, ONE, W_SCALE, H2 = 2, 127, 64, 32        # as in sim/nnue.hpp
+
+
+def rounded(x, scale):
+    """x rounded to 1/scale, but the gradient is that of x"""
+    return x + ((x * scale).round() / scale - x).detach()
 
 
 class Small(nn.Module):
@@ -14,6 +19,7 @@ class Small(nn.Module):
 
     def __init__(self, quarter=64, hidden=16, place=True):
         super().__init__()
+        self.exact = False          # True: calculates with the rounding of nnue.hpp, to learn with it
         self.config = dict(quarter=quarter, hidden=hidden, place=place)
         q, h = quarter, hidden
         self.shared = nn.Parameter(torch.randn(FEATURES, q) * 0.05)     # the same whatever the place of the godfather
@@ -34,18 +40,19 @@ class Small(nn.Module):
 
     def forward(self, b):
         """b: a batch of data.py on the device. Five numbers for each play: score, then the four chances (logits)"""
-        bags = F.embedding_bag(b["index"], self.table(), b["start"], mode="sum", per_sample_weights=b["sign"].to(self.bias.dtype))
+        r = rounded if self.exact else lambda x, scale: x
+        bags = F.embedding_bag(b["index"], r(self.table(), ONE << SHIFT), b["start"], mode="sum", per_sample_weights=b["sign"].to(self.bias.dtype))
         roots = 4 * len(b["at"])
         before = torch.cat([bags[:roots], bags.new_zeros(1, bags.shape[1])])
-        x = bags[roots:] + before.index_select(0, b["parent"]) + self.bias     # not before[...]: its gradient is 10 times slower
+        x = bags[roots:] + before.index_select(0, b["parent"]) + r(self.bias, ONE << SHIFT)     # not before[...]: its gradient is 10 times slower
         x = x.view(-1, 4, x.shape[1]).gather(1, b["order"][:, :, None].expand(-1, -1, x.shape[1])).flatten(1)
-        return self.last(x.clamp(0, 1), b["sets"])
+        return self.last(r(x.clamp(0, 1), ONE), b["sets"], r)
 
-    def last(self, x, sets):
+    def last(self, x, sets, r):
         for w, c in ((self.w1, self.b1), (self.w2, self.b2), (self.w3, self.b3)):
-            y = (x @ w.view(-1, w.shape[2]).T + c.view(-1)).view(len(x), BUCKETS, -1)
+            y = (x @ r(w, W_SCALE).view(-1, w.shape[2]).T + r(c, ONE * W_SCALE).view(-1)).view(len(x), BUCKETS, -1)
             x = y.gather(1, sets.long()[:, None, None].expand(-1, 1, y.shape[2]))[:, 0]
-            if w is not self.w3: x = x.clamp(0, 1)
+            if w is not self.w3: x = r(x.clamp(0, 1), ONE)
         return x
 
     @torch.no_grad()
