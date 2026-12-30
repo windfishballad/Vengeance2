@@ -25,7 +25,7 @@ and makes the analysis much faster.
 | `sim/` | the rules engine (`engine.cpp`), the hand-made players (`heuristics.hpp`), matches (`arena.py`) and their tuning (`spsa.py`) |
 | `tests/` | the tests |
 | `compare/` | compares the engine with the rules of the first version |
-| `nets/` | trained networks: `net-8h` (small, can be trained further) and `net-big-20h` (big, only to play) |
+| `nets/` | trained networks: `net-small-clean-8h` (small, the best one so far), `net-8h` (small, before it) and `net-big-20h` (big, only to play) |
 | `results/` | matches, tuning and training logs, and earlier versions of the hand-made players |
 | `docs/` | the plan of the next training, and the decision tree of one hand-made player |
 | `runs/` | made by the programs, not in the repository |

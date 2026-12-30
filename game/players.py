@@ -40,7 +40,7 @@ def networks():
 
 
 # What the menus of the page offer; the others can still be played by their names
-SHOWN_NETWORKS = ["net-8h"]
+SHOWN_NETWORKS = ["net-small-clean-8h"]
 SHOWN_HEURISTICS = ["brother_tour2", "brother_tour", "brother_v4", "brother_v3", "brother_v2", "brother_v1", "careful_tree", "human_tree_aggressive", "human_tree_vanilla", "human_tree_very_aggressive"]
 
 
