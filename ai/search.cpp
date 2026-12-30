@@ -33,16 +33,23 @@ void certain(Node& x, int winner) {
     for (int i = 0; i < 4; i++) x.v0[i] = x.v[i] = winner == NONE ? 0.25f : float(i == winner);
 }
 
-int add_node(Tree& t, const State& s, int parent = -1) {
+// The first play which wins at once, or -1
+int winning(const Play* pl, int n, int me) {
+    for (int k = 0; k < n; k++) if (pl[k].result.winner == me) return k;
+    return -1;
+}
+
+// count, win: the number of plays and the winning one, if already known
+int add_node(Tree& t, const State& s, int parent = -1, int count = -1, int win = -1) {
     thread_local Play pl[MAX_PLAYS];
     Node x;
     x.s = s;
     x.kind = s.phase == PLAY ? DECISION : CHANCE;
     if (s.phase == OVER) certain(x, s.winner);
     if (s.phase == PLAY) {
-        x.count = list_plays(s, pl);
-        for (int k = 0; k < x.count; k++)
-            if (pl[k].result.winner == s.player) { certain(x, s.player); x.win = k; break; }
+        if (count < 0) { count = list_plays(s, pl); win = winning(pl, count, s.player); }
+        x.count = count; x.win = win;
+        if (win >= 0) certain(x, s.player);
     }
     if (parent >= 0) x.start = t.nodes[parent].start + (s.phase == THROW2 || s.phase == OVER) + skipped(s, t.nodes[parent].s.player);
     x.v0[4] = x.v[4] = x.start + (x.win >= 0);   // a win at once ends this turn
@@ -50,32 +57,49 @@ int add_node(Tree& t, const State& s, int parent = -1) {
     return int(t.nodes.size()) - 1;
 }
 
-// The outcomes of the dice or wheel, those leading to the same position being merged.
+// The outcomes of the dice or wheel: only their chances. Each position is made when it is first visited (child), which
+// saves most of the work, because most of these nodes are visited two or three times. Shots which lead to the same position are
+// merged: many hit nothing.
 void open_chance(Tree& t, int id) {
-    thread_local Play pl[MAX_PLAYS];
-    State out[21];
-    float p[21];
-    int n = 0;
-    auto put = [&](const State& s, float q) {
-        for (int i = 0; i < n; i++) if (!std::memcmp(&out[i], &s, sizeof s)) { p[i] += q; return; }
-        out[n] = s; p[n++] = q;
-    };
     const State s = t.nodes[id].s;
-    if (s.phase == SHOT) {
-        for (int w = 0; w < 14; w++) { State u = s; shoot(u, w, nullptr); put(u, 1 / 14.f); }
-    } else {
-        for (int a = 1; a <= 6; a++)
-            for (int b = s.phase == THROW2 ? 1 : 0; b <= (s.phase == THROW2 ? a : 0); b++) {
-                State u = s;
-                throw_dice(u, a, b);
-                if (list_plays(u, pl) == 1) u = pl[0].result;  // nothing to decide
-                put(u, s.phase == THROW1 ? 1 / 6.f : a == b ? 1 / 36.f : 2 / 36.f);
-            }
-    }
     const int first = int(t.edges.size());
-    for (int i = 0; i < n; i++) { int c = add_node(t, out[i], id); t.edges.push_back({p[i], c, 0}); }
+    int n = 0;
+    if (s.phase == SHOT) {
+        State out[14];
+        float p[14];
+        for (int w = 0; w < 14; w++) {
+            State u = s;
+            shoot(u, w, nullptr);
+            int i = 0;
+            while (i < n && !same(out[i], u)) i++;
+            if (i == n) { out[n] = u; p[n++] = 0; }
+            p[i] += 1 / 14.f;
+        }
+        for (int i = 0; i < n; i++) { const int c = add_node(t, out[i], id); t.edges.push_back({p[i], c, 0}); }
+    } else if (s.phase == THROW1) for (; n < 6; n++) t.edges.push_back({1 / 6.f, -1, 0});
+    else for (int a = 1; a <= 6; a++) for (int b = 1; b <= a; b++, n++) t.edges.push_back({a == b ? 1 / 36.f : 2 / 36.f, -1, 0});
     t.nodes[id].first = first;
     t.nodes[id].count = n;
+}
+
+// The node after edge k of node id, made if it does not exist yet
+int child(Tree& t, int id, int k) {
+    thread_local Play pl[MAX_PLAYS];
+    const int e = t.nodes[id].first + k;
+    if (t.edges[e].child >= 0) return t.edges[e].child;
+    State u = t.nodes[id].s;
+    int count = -1, win = -1;
+    if (t.nodes[id].kind == DECISION) { list_plays(u, pl); u = pl[k].result; }
+    else {
+        int a = 1 + k, b = 0;
+        if (u.phase == THROW2) for (a = 1, b = 1 + k; b > a; a++) b -= a;      // the order of open_chance
+        throw_dice(u, a, b);
+        count = list_plays(u, pl); win = winning(pl, count, u.player);
+        if (count == 1) { u = pl[0].result; count = win = -1; }                // nothing to decide
+    }
+    const int c = add_node(t, u, id, count, win);
+    t.edges[e].child = c;
+    return c;
 }
 
 void refresh(Tree& t, int id, const Params& q) {
@@ -132,7 +156,6 @@ int choose(const Tree& t, const Node& x, const Params& q) {
 
 // Goes down to a position the network has to evaluate (true). Ends of games need no network.
 bool go_down(Tree& t, const Params& q) {
-    thread_local Play pl[MAX_PLAYS];
     while (t.left > 0) {
         t.path.clear();
         int id = 0;
@@ -142,11 +165,6 @@ bool go_down(Tree& t, const Params& q) {
             int k = 0;
             if (t.nodes[id].kind == DECISION) {
                 k = choose(t, t.nodes[id], q);
-                if (t.edges[t.nodes[id].first + k].child < 0) {
-                    list_plays(t.nodes[id].s, pl);
-                    int c = add_node(t, pl[k].result, id);
-                    t.edges[t.nodes[id].first + k].child = c;
-                }
             } else {
                 if (t.nodes[id].first < 0) open_chance(t, id);
                 const Node& x = t.nodes[id];
@@ -161,7 +179,7 @@ bool go_down(Tree& t, const Params& q) {
             }
             int e = t.nodes[id].first + k;
             t.path.push_back({id, e});
-            id = t.edges[e].child;
+            id = child(t, id, k);
         }
         t.left--;
         if (t.path.empty()) { t.left = 0; break; }  // the root itself wins at once

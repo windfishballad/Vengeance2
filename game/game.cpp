@@ -176,7 +176,6 @@ struct Solo {
     // One descent. 1: a position for the network; 0: the end of a game, counted at once;
     // -1: a position already waiting; -2: the root itself is decided
     int descend(Together& b) {
-        thread_local Play pl[MAX_PLAYS];
         t.path.clear();
         int id = 0;
         for (;;) {
@@ -198,14 +197,10 @@ struct Solo {
             }
             if (t.nodes[id].kind == CHANCE && t.nodes[id].first < 0) { open_chance(t, id); grow(); }
             const int e = t.nodes[id].first + pick(t.nodes[id]);
-            if (t.edges[e].child < 0) {
-                list_plays(t.nodes[id].s, pl);
-                const int c = add_node(t, pl[e - t.nodes[id].first].result, id);
-                t.edges[e].child = c;
-                grow();
-            }
             t.path.push_back({id, e});
-            id = t.edges[e].child;
+            const size_t before = t.nodes.size();
+            id = child(t, id, e - t.nodes[id].first);
+            if (t.nodes.size() != before) grow();
         }
     }
 };
