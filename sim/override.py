@@ -26,7 +26,7 @@ assert K > 200
 def collect():
     lib, names = arena.load()
     lib.a_probe.argtypes = [C.c_int, C.c_uint64, C.c_int, C.c_int, C.c_int, C.POINTER(C.c_double)]
-    h, end = names.index(o.heuristic), time.time() + o.seconds
+    h, end = arena.parse(o.heuristic, names).heuristic, time.time() + o.seconds
 
     def work(t):
         rows, i = [], 0
@@ -38,7 +38,7 @@ def collect():
         return rows
     with ThreadPoolExecutor(o.threads) as ex:
         d = np.array([r for rs in ex.map(work, range(o.threads)) for r in rs])
-    f = arena.HERE.parent / "runs" / time.strftime(f"override-{o.heuristic}-%Y%m%d-%H%M%S.npy")
+    f = arena.HERE.parent / "runs" / time.strftime(f"override-{o.heuristic.split(chr(47))[-1]}-%Y%m%d-%H%M%S.npy")
     f.parent.mkdir(exist_ok=True)
     np.save(f, d)
     print("saved", f)

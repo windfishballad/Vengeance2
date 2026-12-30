@@ -2,6 +2,8 @@
 #include "engine.cpp"
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <vector>
 
@@ -257,10 +259,16 @@ struct Ranking {
 };
 
 #include "heuristics.hpp"
+#include "nnue.hpp"
 
 namespace {
 
 constexpr int N_HEUR = sizeof HEURISTICS / sizeof *HEURISTICS;
+
+// After the heuristics come the networks (nnue.hpp), numbers N_HEUR to N_HEUR + 7, once loaded by a_nnue
+double score_of(int h, const View& v) {
+    return h < N_HEUR ? HEURISTICS[h].score(v) : nnue::score(h - N_HEUR, v.s, v.me);
+}
 
 // rollouts > 0: Monte Carlo. Each of the `candidates` best plays is tried in that many simulated
 // games, where all four players use the heuristic; the best average is chosen.
@@ -276,7 +284,7 @@ int best_by_score(const State& s, const Play* pl, int n, int h, Rng& r) {
     double top = -INFINITY, memo = NAN;
     for (int i = 0; i < n; i++) {
         View v{{pl[i].result, s.player}, {s, s.player}, &pl[i], &memo};
-        double x = HEURISTICS[h].score(v);
+        double x = score_of(h, v);
         if (x > top) { top = x; best = i; ties = 1; }
         else if (x == top && r.below(++ties) == 0) best = i;
     }
@@ -314,6 +322,7 @@ template <class L> bool chance(State& s, L& luck, int& throws, int limit, Play* 
 
 // A simulated game from t, h playing the four seats, at most `limit` throws. Returns State.winner.
 int simulate(State t, Luck q, int h, int limit, int64_t* turns = nullptr) {
+    if (h >= N_HEUR) return nnue::NETS[h - N_HEUR]->play_out(t, &q, limit, turns);
     thread_local Play buf[MAX_PLAYS];
     int throws = 0, m;
     while (chance(t, q, throws, limit, buf, m, turns)) {
@@ -323,6 +332,65 @@ int simulate(State t, Luck q, int h, int limit, int64_t* turns = nullptr) {
     }
     return t.winner;
 }
+
+}  // namespace
+
+// The same with a network: the quarters follow the game, and those of each play come from them.
+template <int Q, int H> int nnue::Net<Q, H>::play_out(State t, void* luck_, int limit, int64_t* turns) const {
+    Luck& luck = *static_cast<Luck*>(luck_);
+    thread_local Play buf[MAX_PLAYS];
+    Acc acc[2], next;                       // acc[now]: quarters of the position `at`
+    State at = t;
+    int now = 0, throws = 0, m;
+    bool first = true;
+    while (chance(t, luck, throws, limit, buf, m, turns)) {
+        const int who = t.player;
+        if (first) fresh(t, acc[now]); else { update(at, acc[now], t, acc[!now]); now = !now; }
+        first = false;
+        at = t;
+        int best = 0;
+        double top = -INFINITY;
+        for (int i = 0; i < m; i++) {
+            const State& r = buf[i].result;
+            if (r.winner == who) { best = i; break; }
+            update(at, acc[now], r, next);
+            double x;
+            if (by_chance) { int32_t out[5]; last<true>(next, r, who, bucket(r), out); x = own_chance(out); }
+            else x = last<false>(next, r, who, bucket(r), nullptr);
+            if (x > top) { top = x; best = i; }
+        }
+        t = buf[best].result;
+        if (turns) *turns += skipped(t, who);
+    }
+    return t.winner;
+}
+
+template <int Q, int H> int64_t nnue::Net<Q, H>::check(State t, uint64_t seed) const {
+    Play buf[MAX_PLAYS];
+    Rng r{seed};
+    Plain luck{r};
+    Acc a, b, c;
+    int throws = 0, m;
+    int64_t plays = 0;
+    State at = t;
+    fresh(at, a);
+    while (chance(t, luck, throws, 2000, buf, m)) {
+        update(at, a, t, b);
+        a = b; at = t;
+        for (int i = 0; i < m; i++, plays++) {
+            const State& s = buf[i].result;
+            update(at, a, s, b);
+            fresh(s, c);
+            if (std::memcmp(&b, &c, sizeof b)) return -1;
+            int32_t out[5];
+            if (last<false>(b, s, at.player, bucket(s), nullptr) != last<true>(c, s, at.player, bucket(s), out)) return -1;
+        }
+        t = buf[r.below(m)].result;
+    }
+    return plays;
+}
+
+namespace {
 
 double worth(int winner, int me) { return winner == me ? 1 : winner < 4 ? 0 : 0.25; }
 
@@ -334,7 +402,7 @@ int best_by_rollouts(const State& s, const Play* pl, int n, Player p, int limit,
     int order[MAX_PLAYS];
     for (int i = 0; i < n; i++) {
         if (pl[i].result.winner == s.player) return i;
-        score[i] = HEURISTICS[p.heuristic].score(View{{pl[i].result, s.player}, {s, s.player}, &pl[i]});
+        score[i] = score_of(p.heuristic, View{{pl[i].result, s.player}, {s, s.player}, &pl[i]});
         order[i] = i;
     }
     for (int i = n - 1; i > 0; i--) std::swap(order[i], order[r.below(i + 1)]);  // random between equals
@@ -404,15 +472,55 @@ void a_setup(const State* s, int me, double* out) {  // values 100, 10 and 1, fo
     for (int p = 0; p < 4; p++) out[2 + p] = v.gf_takeable(p);
 }
 double a_score(int h, const State* s, const Play* p) {
-    return HEURISTICS[h].score(View{{p->result, s->player}, {*s, s->player}, p});
+    return score_of(h, View{{p->result, s->player}, {*s, s->player}, p});
 }
 double a_stuck(const State* s, int p) { return Position{*s, p}.gf_stuck(p); }
 void a_chances(const State* s, double* out) { Position{*s, 0}.win_chances(out); }
-const char* a_name(int i) { return i < N_HEUR ? HEURISTICS[i].name : nullptr; }
+const char* a_name(int i) {
+    static const char* const NETS[] = {"nnue0", "nnue1", "nnue2", "nnue3", "nnue4", "nnue5", "nnue6", "nnue7"};
+    return i < N_HEUR ? HEURISTICS[i].name : i < N_HEUR + nnue::SLOTS ? NETS[i - N_HEUR] : nullptr;
+}
+// Loads a network. by_chance: ranks by its winning chance instead of its score. 0: the file is not one
+int a_nnue(int slot, const char* path, int by_chance) {
+    auto net = nnue::read(path);
+    if (!net) return 0;
+    net->by_chance = by_chance;
+    nnue::NETS[slot] = std::move(net);
+    return 1;
+}
+void a_nnue_outputs(int slot, const State* s, int me, int32_t* out) { nnue::NETS[slot]->outputs(*s, me, out); }
+// Simulated games as in play_out, but where the quarters which follow the game are compared at each play with those
+// calculated from nothing. Returns the number of plays compared, or -1 at a difference
+int64_t a_nnue_check(int slot, uint64_t seed, int games) {
+    int64_t plays = 0;
+    for (int i = 0; i < games && plays >= 0; i++) {
+        State s;
+        const uint8_t o[4] = {0, 1, 2, 3};
+        init(s, o);
+        const int64_t k = nnue::NETS[slot]->check(s, seed + i);
+        plays = k < 0 ? -1 : plays + k;
+    }
+    return plays;
+}
+// Whole games from the start, for the speed. Returns the number of throws
+int64_t a_speed(int h, uint64_t seed, int games) {
+    int64_t turns = 0;
+    for (int i = 0; i < games; i++) {
+        State s;
+        const uint8_t o[4] = {0, 1, 2, 3};
+        init(s, o);
+        simulate(s, Luck{seed, uint64_t(i)}, h, 1000, &turns);
+    }
+    return turns;
+}
+
+// Time spent choosing by the players a and b of a_match, on all threads: nanoseconds a, b, choices a, b
+static std::atomic<int64_t> spent[4];
+void a_spent(int64_t* out) { for (int i = 0; i < 4; i++) out[i] = spent[i].exchange(0); }
 
 // One game. The seed fixes the order of play, the dice and the wheel. Returns State.winner
 // (255: stopped by the limit).
-static int one_game(const Player* seats, uint64_t seed, int limit, int rollout_limit, int64_t* throws_total) {
+static int one_game(const Player* seats, uint64_t seed, int limit, int rollout_limit, int64_t* throws_total, int mask = 0) {
     thread_local Play pl[MAX_PLAYS];
     Rng luck{seed * 0xD1342543DE82EF95ull}, choice{luck.x ^ 0x5851F42D4C957F2Dull};
     luck.next(); choice.next();
@@ -424,8 +532,14 @@ static int one_game(const Player* seats, uint64_t seed, int limit, int rollout_l
     Plain dealt{luck};
     while (chance(s, dealt, throws, limit, pl, n)) {
         Player p = seats[s.player];
+        const int side = !(mask >> s.player & 1);
+        const auto start = std::chrono::steady_clock::now();
         int c = p.rollouts ? best_by_rollouts(s, pl, n, p, rollout_limit, choice)
                            : best_by_score(s, pl, n, p.heuristic, choice);
+        if (p.rollouts) {
+            spent[side] += (std::chrono::steady_clock::now() - start).count();
+            spent[2 + side]++;
+        }
         s = pl[c].result;
     }
     *throws_total += throws;
@@ -443,7 +557,7 @@ int a_match(Player a, Player b, int n_a, uint64_t seed, int limit, int rollout_l
         if (__builtin_popcount(mask) != n_a) continue;
         Player seats[4];
         for (int i = 0; i < 4; i++) seats[i] = mask >> i & 1 ? a : b;
-        int w = one_game(seats, seed, limit, rollout_limit, throws_total);
+        int w = one_game(seats, seed, limit, rollout_limit, throws_total, mask);
         if (w == 255) stopped++;
         *won += w < 4 ? double(mask >> w & 1) : n_a / 4.0;
     }
@@ -472,7 +586,7 @@ int a_probe(int h, uint64_t seed, int every, int rollouts, int max_rows, double*
             int best = best_by_score(s, pl, n, h, r), second = -1;
             double top = 0, next = -INFINITY;
             for (int i = 0; i < n; i++) {
-                double x = HEURISTICS[h].score(View{{pl[i].result, me}, {s, me}, &pl[i]});
+                double x = score_of(h, View{{pl[i].result, me}, {s, me}, &pl[i]});
                 if (i == best) top = x;
                 else if (x > next) { next = x; second = i; }
             }
@@ -518,7 +632,7 @@ void a_probe_top(int h, uint64_t seed, int every, int rollouts, int top, double*
             double score[MAX_PLAYS];
             int order[MAX_PLAYS];
             for (int i = 0; i < n; i++) {
-                score[i] = HEURISTICS[h].score(View{{pl[i].result, me}, {s, me}, &pl[i]});
+                score[i] = score_of(h, View{{pl[i].result, me}, {s, me}, &pl[i]});
                 order[i] = i;
             }
             for (int i = n - 1; i > 0; i--) std::swap(order[i], order[r.below(i + 1)]);
@@ -532,6 +646,41 @@ void a_probe_top(int h, uint64_t seed, int every, int rollouts, int top, double*
                 *out++ = score[order[c]]; *out++ = won[0]; *out++ = won[1];
             }
             return;
+        }
+    }
+}
+
+// To choose the barriers of any player (nnue/barriers.py): in one decision out of `every`, the `top` plays h likes best, each
+// tried in the same `rollouts` games. Writes their scores and, for each game, 1 if won, 2 if stopped by the limit, otherwise 0.
+// Returns the number of plays tried.
+int a_table(int h, uint64_t seed, int every, int rollouts, int top, double* score_out, uint8_t* out) {
+    thread_local Play pl[MAX_PLAYS];
+    Rng r{seed * 0xD1342543DE82EF95ull};
+    r.next();
+    for (;;) {
+        uint8_t o[4] = {0, 1, 2, 3};
+        for (int i = 3; i > 0; i--) { int j = r.below(i + 1); uint8_t x = o[i]; o[i] = o[j]; o[j] = x; }
+        State s;
+        init(s, o);
+        int throws = 0, n;
+        Plain dealt{r};
+        while (chance(s, dealt, throws, 5000, pl, n)) {
+            const int me = s.player;
+            int best = best_by_score(s, pl, n, h, r);
+            if (pl[best].result.winner == me || r.below(every)) { s = pl[best].result; continue; }
+            double score[MAX_PLAYS];
+            int order[MAX_PLAYS];
+            for (int i = 0; i < n; i++) { score[i] = score_of(h, View{{pl[i].result, me}, {s, me}, &pl[i]}); order[i] = i; }
+            std::stable_sort(order, order + n, [&](int a, int b) { return score[a] > score[b]; });
+            const uint64_t luck = r.next();
+            for (int c = 0; c < n && c < top; c++) {
+                score_out[c] = score[order[c]];
+                for (int k = 0; k < rollouts; k++) {
+                    const int w = simulate(pl[order[c]].result, Luck{luck, uint64_t(k)}, h, 1000);
+                    out[c * rollouts + k] = uint8_t(w == me ? 1 : w < 4 ? 0 : 2);
+                }
+            }
+            return std::min(n, top);
         }
     }
 }

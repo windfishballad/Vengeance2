@@ -2,6 +2,9 @@
 // C interface, so that Python can load it with ctypes (see sim/veng.py).
 #include <cstdint>
 #include <cstring>
+#ifdef __AVX512BW__
+#include <immintrin.h>
+#endif
 
 namespace {
 
@@ -213,6 +216,19 @@ void apply_moves(State& s, const Move* m, int n, Events* ev) {
     proceed(s, ev);
 }
 
+// The same as !memcmp, much faster: this is what list_plays does most
+#ifdef __AVX512BW__
+inline bool same(const State& a, const State& b) {
+    static_assert(sizeof(State) > 128 && sizeof(State) <= 192);
+    auto x = reinterpret_cast<const char*>(&a), y = reinterpret_cast<const char*>(&b);
+    auto diff = [&](size_t i) { return _mm512_xor_si512(_mm512_loadu_si512(x + i), _mm512_loadu_si512(y + i)); };
+    const __m512i d = _mm512_or_si512(_mm512_or_si512(diff(0), diff(64)), diff(sizeof(State) - 64));
+    return !_mm512_test_epi32_mask(d, d);
+}
+#else
+inline bool same(const State& a, const State& b) { return !std::memcmp(&a, &b, sizeof a); }
+#endif
+
 struct List {
     Play* out;
     int n = 0;
@@ -222,7 +238,7 @@ struct List {
     }
     void put(const State& s, Move a, Move b, int k) {
         for (int i = 0; i < n; i++)
-            if (!std::memcmp(&out[i].result, &s, sizeof s)) return;
+            if (same(out[i].result, s)) return;
         if (n == MAX_PLAYS) __builtin_trap();
         out[n].n = uint8_t(k);
         out[n].m[0] = a;
@@ -237,7 +253,16 @@ template <class F>
 void each_move(const State& s, int p, int steps, bool with_gf, F f) {
     Move m{s.gf[p], uint8_t(steps), 1};
     if (with_gf && legal(s, p, m)) f(m);
+#ifdef __AVX512BW__
+    const __mmask32 k = (1u << N) - 1;       // squares with soldiers of p, then the base
+    uint32_t from = _mm256_mask_cmpeq_epi8_mask(k, _mm256_maskz_loadu_epi8(k, s.owner), _mm256_set1_epi8(char(p)))
+        & _mm256_test_epi8_mask(_mm256_maskz_loadu_epi8(k, s.men), _mm256_set1_epi8(3));
+    if (s.base[p]) from |= 1u << BASE;
+    for (; from; from &= from - 1) {
+        const int o = __builtin_ctz(from);
+#else
     for (int o = 0; o <= N; o++) {
+#endif
         m = {uint8_t(o), uint8_t(steps), 0};
         if (legal(s, p, m)) f(m);
     }
